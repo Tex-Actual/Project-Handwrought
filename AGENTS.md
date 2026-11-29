@@ -11,7 +11,7 @@ Handwrought is a World of Warcraft: Forever addon celebrating artisans and their
 - [QA](docs/QA.md): evidence, regression procedures and outstanding tests.
 - [Addon README](Handwrought/README.md#v006--foundations-of-mastery), [changelog](Handwrought/CHANGELOG.md), and [mock tests](tests/mock.lua).
 
-Baseline: v0.0.6, interface 16001; live QA ongoing as of 2026-11-29. Verify current branch and code rather than assuming these notes are newer than the source. Lua 5.1 compatibility is required. Use Forever's actual API and treat missing, restricted or secret values as unavailable.
+Baseline: v0.0.6, interface 16001; six critical live QA gates passed (owner-reported 2026-11-29); additional edge cases remain open. Verify current branch and code rather than assuming these notes are newer than the source. Lua 5.1 compatibility is required. Use Forever's actual API and treat missing, restricted or secret values as unavailable.
 
 ## Non-negotiable rules
 

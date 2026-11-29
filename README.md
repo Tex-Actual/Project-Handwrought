@@ -2,7 +2,7 @@
 
 *Every craft has a story.*
 
-An experimental World of Warcraft: Forever addon for craftsmanship and item provenance, centered on the artisans and suppliers who create items. No gameplay bonuses, telemetry or external dependencies. The latest imported release is **v0.0.6**; live validation is ongoing.
+An experimental World of Warcraft: Forever addon for craftsmanship and item provenance, centered on the artisans and suppliers who create items. No gameplay bonuses, telemetry or external dependencies. The latest imported release is **v0.0.6**; all six critical live QA gates passed (owner-reported); further edge cases remain open.
 
 ## Installation and development
 
@@ -20,7 +20,7 @@ An experimental World of Warcraft: Forever addon for craftsmanship and item prov
 
 ## Roadmap
 
-- v0.0.6: material groups, mastery and Legendary recipe registry; live QA.
+- v0.0.6: material groups, mastery and Legendary recipe registry; critical live QA passed.
 - v0.0.7: stack and material lineage tracking.
 - v0.0.8: cross-account certificate and lineage sharing.
 - v0.1.0: Artisan's Ledger.

@@ -8,7 +8,7 @@ Status: 2026-11-29. Use actual logs, screenshot observations and test dates. Dis
 - Bulk log sequence: SUCCEEDED → CRAFT_BEGIN → RESULT → next SENT/START. v0.0.1 replaced unrecorded context prematurely; v0.0.2 added a fix and mock regression. The log did not show changed skill during the bulk smelting test, so wrong quality was a potential issue, not a demonstrated bad record.
 - v0.0.3: user reported critical QA passed, including same-account mail transfer. Report showed full surname via legacy lookup, local enUS clock vs UTC sample, same two equipment GUIDs/records across inspect events and reloads. Report still contained the original 12 records: no independently recorded fresh v0.0.3 craft. Exact mail operations not in report; transfer success is user-reported. Cross-account transfers remain untested.
 - v0.0.4/0.0.5: releases implemented and mock-tested; no explicit live pass recorded in this handoff.
-- v0.0.6: user has begun live QA; no results yet. Original release reported syntax/mock/archive checks passing; the repository contains the tests and CI configuration. This handoff has not rerun them or verified hosted CI results.
+- v0.0.6: project owner submitted all six critical live QA gates as PASS on 2026-11-29: inline tooltips, material classification, category counters, material separation, reagent snapshots, and historical integrity. Observations were blank; no defects reported. This is user-reported evidence, not an independently inspected event trace or screenshot. Original release reported syntax/mock/archive checks passing; hosted CI and additional edge-case results are not established by this report.
 
 ## Automated tests
 
@@ -18,7 +18,20 @@ From repository root, with Lua 5.1 installed:
 
 Windows may use `lua tests/mock.lua` (verify Lua 5.1). Syntax: run `luac5.1 -p <file>` on each Lua source and test file. CI .github/workflows/test.yml uses ubuntu-latest and Lua 5.1, syntax checks and mock tests in UTC, America/Chicago, Asia/Tokyo. Run on PR and main push. Record environment and actual results; mocked WoW APIs are not proof of live compatibility. Review tests/mock.lua for specific existing cases before adding new ones.
 
-## v0.0.6 live checklist (open)
+## v0.0.6 critical gate results
+
+| Critical gate | Owner-reported result |
+|---|---|
+| Inline tooltips | PASS |
+| Material classification | PASS |
+| Category counters | PASS |
+| Material separation | PASS |
+| Reagent snapshots | PASS |
+| Historical integrity | PASS |
+
+All six critical gates satisfied. Proceed to v0.0.7 diagnostic planning. Do not infer individual detailed test results from these broad gates; full checklist below is retained for regression and additional evidence.
+
+## v0.0.6 detailed regression checklist
 
 Exit WoW, back up only Handwrought SavedVariables, replace addon folder only, enable /console scriptErrors 1, retain existing records. Use cheap materials. Verify version/build with /hw status; /hw report is bounded last 300 log entries.
 
