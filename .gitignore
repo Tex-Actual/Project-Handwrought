@@ -1,0 +1,18 @@
+# Local WoW data — never commit player records or diagnostics.
+WTF/
+SavedVariables/
+Logs/
+Cache/
+Screenshots/
+*.log
+*.lua.bak
+HandwroughtDB.lua
+# Local build outputs and editors.
+*.zip
+*.bundle
+/dist/
+/build/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
