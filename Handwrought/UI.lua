@@ -40,8 +40,9 @@ end
 local function status()
     local v,b,_,interface=GetBuildInfo()
     local count=0; for _ in pairs(H.db.records) do count=count+1 end
+    local realm=GetRealmName(); if not realm or realm=="" then realm="(not exposed)" end
     return {"Handwrought v"..H.version,"Client: "..v.." build "..b.." interface "..interface,
-        "Character: "..(UnitName("player") or "?").." / "..GetRealmName(),"Records (account): "..count,"Debug: "..tostring(H.db.debug),
+        "Character: "..(UnitName("player") or "?").." / "..realm,"Records (account): "..count,"Debug: "..tostring(H.db.debug),
         "C_TradeSkillUI: "..type(C_TradeSkillUI),"C_Item.GetItemGUID: "..type(C_Item and C_Item.GetItemGUID),"TooltipDataProcessor: "..type(TooltipDataProcessor)}
 end
 local function report()

@@ -52,6 +52,15 @@ local function commit(ctx, quantity, guid, link, source)
     return saved
 end
 local function begin(id, origin, castGUID)
+    -- A cast GUID remains authoritative even if SENT and START are far apart.
+    if active and active.recipeID==id and castGUID and active.castGUID==castGUID then return end
+    -- Forever build 71139 can announce the next bulk craft between SUCCEEDED
+    -- and the previous ITEM_CRAFTED_RESULT. Keep the successful snapshot intact.
+    -- The next distinct SENT/START will create the next context.
+    if active and not active.done and not active.cancelled and active.success and not castGUID then
+        H.Log("Deferred "..origin.." while awaiting result recipe="..active.recipeID)
+        return
+    end
     if active and not active.cancelled and active.recipeID==id and H.Clock()-active.tick<1.5 then
         -- Begin/SENT/START may describe the same cast. A distinct cast GUID takes precedence.
         if not active.done and not active.success and (not castGUID or not active.castGUID or active.castGUID==castGUID) then

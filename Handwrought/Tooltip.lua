@@ -13,7 +13,7 @@ function H.SetupTooltip()
             tooltip:AddLine(" ")
             tooltip:AddLine("Handwrought",.88,.74,.47)
             tooltip:AddLine(r.quality.." Craftsmanship",c[1],c[2],c[3])
-            tooltip:AddLine("Crafted by "..(r.maker or "Unknown")..(r.realm and " - "..r.realm or ""),.92,.89,.8,true)
+            tooltip:AddLine("Crafted by "..(r.maker or "Unknown")..(r.realm and r.realm~="" and " - "..r.realm or ""),.92,.89,.8,true)
             if r.profession then tooltip:AddLine(r.profession.." "..tostring(r.skill or "?").."/"..tostring(r.skillMax or "?"),.75,.73,.68) end
             tooltip:AddLine(H.LocationText(r),.75,.73,.68,true)
             tooltip:AddLine(H.DateText(r),.75,.73,.68)

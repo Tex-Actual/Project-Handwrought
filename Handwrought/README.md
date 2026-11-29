@@ -1,4 +1,4 @@
-# Handwrought v0.0.1 — Foundations
+# Handwrought v0.0.2 — Live-event ordering hotfix
 
 Every craft has a story.
 
@@ -42,7 +42,9 @@ Keep debug enabled and start with inexpensive materials. Do not buy costly test 
 
 ## Known limitations
 
-- This build is not live-client tested. The modern documented API may differ in practice, especially event order and bulk crafts.
+- Version 0.0.1 was exercised on live build 71139 for blacksmithing, smelting, cancellation and reload persistence. Version 0.0.2 has offline regression tests but still requires live validation. Tooltip display, other professions and transfer continuity remain unverified.
+- Update by exiting WoW, backing up Handwrought SavedVariables, and replacing only the AddOns/Handwrought folder. The database schema is unchanged; previous records are retained without recalculating quality.
+- A next craft announcement between success and result is deferred until the next distinct cast GUID. Overlap where the next SENT arrives before the previous result is still not proven safe.
 - Only recipes with learned recipe data and an identifiable tangible output can be recorded. Mining smelting, tailoring, blacksmithing and other item-producing professions use the same generic pathway. Gathering, direct enchants, salvage and special non-item recipes are not supported in this version.
 - Preferred source: `TRADE_SKILL_ITEM_CRAFTED_RESULT` matched to a pre-craft recipe snapshot. If no result is seen, a successful matching cast plus a compatible bag quantity increase may yield a clearly labeled inferred ledger entry, never an item certificate. Bulk fallback can miss casts if events overlap; incoming items during a cast can also confuse bag-based inference.
 - Exact item tooltips require a non-stackable, single-unit result and an item GUID exposed both by the crafting event and the tooltip. No item-ID-only matching. Missing/ambiguous identity is ledger-only. Stackable provenance is batch/operation history, not individual stack identity.

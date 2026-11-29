@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.0.2 — Live-event ordering hotfix
+
+- Preserve the successful cast snapshot when Forever announces the next craft before delivering the previous result.
+- Preserve the snapshot across delayed SENT/START events sharing a cast GUID.
+- Omit empty realm suffixes in tooltips and label unavailable realm in diagnostics.
+- Add regression tests for build 71139 event ordering, including changing skill/difficulty and repeated stack GUIDs with operation ID zero.
+- SavedVariables schema unchanged; existing records retained.
+
 ## 0.0.1 — Foundations (experimental)
 
 - Local per-character recipe counts and account-wide provenance records.

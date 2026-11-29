@@ -60,5 +60,30 @@ fire("TRADE_SKILL_ITEM_CRAFTED_RESULT",{itemID=999,quantity=1,itemGUID="Item-Z",
 output=2847; maxstack=1; quantity=1; start(7); result("Item-D",7); succeeded(7); advance(.1); fire("UNIT_SPELLCAST_START","player","Cast-8",100); result("Item-E",8); succeeded(8); advance(1); assert(a.total==6 and H.Lookup("Item-E",output))
 -- Reused item GUID must not silently overwrite history.
 start(9); result("Item-A",9); succeeded(9); advance(1); assert(a.total==7 and not H.Lookup("Item-A",output))
+-- Live build 71139: SUCCEEDED -> next CRAFT_BEGIN -> previous RESULT -> next SENT/START.
+output=3576; maxstack=20; quantity=1; bag={}; skill=151; difficulty=3
+local baseline=a.total
+start(10)
+for i=10,17 do
+    advance(3); succeeded(i)
+    if i<17 then fire("TRADE_SKILL_CRAFT_BEGIN",100) end
+    result("Item-TinStack",0)
+    bag[1]={itemID=output,stackCount=i-9,guid="Item-TinStack"}
+    assert(a.total==baseline+i-9)
+    if i<17 then
+        advance(.1); fire("UNIT_SPELLCAST_SENT","player","","Cast-"..(i+1),100)
+        fire("UNIT_SPELLCAST_START","player","Cast-"..(i+1),100)
+    end
+end
+advance(1); assert(a.total==baseline+8 and not H.Lookup("Item-TinStack",output))
+-- Skill-up and difficulty change between success and next-craft announcement.
+output=2847; maxstack=1; skill=101; difficulty=1; start(18); advance(3); succeeded(18)
+skill=102; difficulty=2; fire("TRADE_SKILL_CRAFT_BEGIN",100); result("Item-F",0)
+local first=assert(H.Lookup("Item-F",output)); assert(first.skill==101 and first.quality=="Journeyman")
+fire("UNIT_SPELLCAST_SENT","player","","Cast-19",100)
+advance(2); skill=103; difficulty=3; fire("UNIT_SPELLCAST_START","player","Cast-19",100)
+advance(3); succeeded(19); result("Item-G",0)
+local second=assert(H.Lookup("Item-G",output)); assert(second.skill==102 and second.quality=="Artisan")
+advance(1); assert(a.total==baseline+10)
 for _,line in ipairs(H.db.log) do assert(not line:find("ERROR"),line) end
-realprint("PASS: quality boundaries, pre-craft skill, repeated crafts, result deduplication, cancellation, fallback, no-output rejection, stackable safety, exact lookup, GUID collision and tooltip smoke tests")
+realprint("PASS: quality boundaries, pre-craft skill, repeated crafts, result deduplication, cancellation, fallback, no-output rejection, stackable safety, exact lookup, GUID collision, tooltip smoke tests, live-order bulk regression, skill-up boundary and delayed START")
