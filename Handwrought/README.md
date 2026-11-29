@@ -1,4 +1,4 @@
-# Handwrought v0.0.4 — Inline craftsmanship tooltip
+# Handwrought v0.0.5 — Category provenance
 
 Every craft has a story.
 
@@ -68,3 +68,13 @@ New crafts preserve the complete native Forever character name at creation. Old 
 ### v0.0.4 tooltip placement
 
 The addon inserts craftsmanship details immediately below a matching native maker line using the localized ITEM_CREATED_BY string. If the line is missing or differs from the recorded maker, the original appended layout preserves explicit maker attribution. No native or other addon lines are rewritten.
+
+
+### v0.0.5 category production numbers
+
+- The hover tooltip no longer shows profession skill or a recipe-specific work number. Skill, recipe number and quality inputs remain in the ledger and SavedVariables.
+- Capture the native `GetRecipeInfo(recipeID).categoryID` and `GetCategoryInfo(categoryID).name` before crafting. The stable counter key is character GUID + profession ID + category ID, not translated name. The label is captured in the crafter's client language. Each successfully recorded operation increments the category counter once, even when multiple units are produced. Quality mastery still uses exact-recipe experience at skill 300.
+- The category number is fixed at creation. If the API returns no usable category ID or profession ID, no category number is assigned. If the ID is known but the name is unavailable, the count is retained and the tooltip omits the unnamed category.
+- v0.0.1–0.0.4 records have no original category snapshot and are not retrospectively assigned one. Their quality, identity, skill and recipe numbers are preserved; their tooltips omit the category line. Category counts start with v0.0.5; profession and exact recipe totals include older records. No SavedVariables schema bump.
+- `/hw ledger` includes category totals and profession totals for the current character; `/hw inspect` logs category ID/name, category number and recipe number; `/hw report` includes category API availability and category snapshot/commit diagnostics. The inline placement from v0.0.4 remains experimental until tested live.
+- Live QA: craft two different recipes within the same category (e.g. Copper Bracers and Runed Copper Bracers) and a third in another category. Expect category numbers 1, 2 and 1, respectively, assuming no earlier v0.0.5 crafts in those categories. Check that both individual recipe counts and original skill values remain in the ledger. Interrupt a craft, reload, and make another piece in the first category: expect 3. Inspect a legacy item: no skill or category number, but original quality, location and date. Confirm the inline tooltip ordering and third-party price lines. Send `/hw report` and screenshots. Cross-account networking is not included in this build.

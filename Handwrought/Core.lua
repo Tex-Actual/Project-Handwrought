@@ -1,5 +1,5 @@
 local _, H = ...
-H.version = "0.0.4"
+H.version = "0.0.5"
 H.handlers = {}
 H.events = CreateFrame("Frame")
 H.events:SetScript("OnEvent", function(_, event, ...)
@@ -80,6 +80,7 @@ end
 function H.Artisan(guid)
     local a = H.db.artisans[guid]
     if not a then a = {counts = {}, total = 0}; H.db.artisans[guid] = a end
+    a.categoryCounts = a.categoryCounts or {}
     return a
 end
 -- Keep current identity separate from immutable creation-time name snapshots.
@@ -110,6 +111,12 @@ function H.Commit(r)
     r.recipeNumber = previous + 1
     r.quality = H.Quality(r.difficulty, r.skill, previous)
     r.qualityRule = 1
+    -- Category counters start with v0.0.5; never infer a historical category.
+    if type(r.professionID)=="number" and r.professionID>0 and type(r.categoryID)=="number" and r.categoryID>0 then
+        local categoryKey=tostring(r.professionID)..":"..tostring(r.categoryID)
+        r.categoryNumber=(a.categoryCounts[categoryKey] or 0)+1
+        a.categoryCounts[categoryKey]=r.categoryNumber
+    end
     a.counts[key] = r.recipeNumber
     a.total = a.total + 1
     H.db.serial = H.db.serial + 1
@@ -126,7 +133,7 @@ function H.Commit(r)
             H.Log("GUID collision; identity suppressed: "..r.itemGUID, true)
         end
     end
-    H.Log("Recorded "..r.serial.." recipe="..r.recipeID.." quality="..r.quality.." via "..r.source, true)
+    H.Log("Recorded "..r.serial.." recipe="..r.recipeID.." quality="..r.quality.." via "..r.source.." category="..tostring(r.categoryID or "-").."/"..tostring(r.categoryName or "-").." groupNo="..tostring(r.categoryNumber or "-"), true)
     return r
 end
 function H.LocationText(r)

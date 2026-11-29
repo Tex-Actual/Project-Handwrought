@@ -23,10 +23,11 @@ local function addDetails(tooltip,r,inline)
     if not inline then tooltip:AddLine(" ") end
     tooltip:AddLine(r.quality.." Craftsmanship",c[1],c[2],c[3])
     if not inline then tooltip:AddLine("Crafted by "..H.MakerText(r),1,1,1,true) end
-    if r.profession then tooltip:AddLine(r.profession.." "..tostring(r.skill or "?").."/"..tostring(r.skillMax or "?"),.75,.75,.75) end
     tooltip:AddLine(H.LocationText(r),.75,.75,.75,true)
     tooltip:AddLine(H.LocalDateText(r),.75,.75,.75)
-    tooltip:AddLine("Recorded work No. "..r.recipeNumber,.75,.75,.75)
+    if r.categoryName and r.categoryNumber then
+        tooltip:AddLine(r.categoryName.." No. "..r.categoryNumber,.75,.75,.75,true)
+    end
 end
 function H.SetupTooltip()
     local p=TooltipDataProcessor

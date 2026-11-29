@@ -23,7 +23,11 @@ local function snapshot(id, origin, castGUID)
     local maker = H.Character()
     if not maker then H.Log("Player GUID unavailable",true); return nil end
     local fullName,firstName=H.RememberPlayerName()
-    local ctx = {recipeID=id, recipeName=field(r,"name","string"),
+    local categoryID=field(r,"categoryID","number")
+    local category=categoryID and categoryID>0 and H.Call(C_TradeSkillUI.GetCategoryInfo,categoryID)
+    local categoryName=field(category,"name","string")
+    if categoryName and not categoryName:match("%S") then categoryName=nil end
+    local ctx = {recipeID=id, recipeName=field(r,"name","string"), categoryID=categoryID, categoryName=categoryName,
         difficulty=field(r,"relativeDifficulty","number"),
         skill=field(p,"skillLevel","number"), skillMax=field(p,"maxSkillLevel","number"),
         skillModifier=field(p,"skillModifier","number"), profession=field(p,"professionName","string"),
@@ -33,13 +37,13 @@ local function snapshot(id, origin, castGUID)
         guild=H.Plain(H.Call(GetGuildInfo,"player"),"string"),
         zone=H.Plain(H.Call(GetRealZoneText),"string"), subzone=H.Plain(H.Call(GetSubZoneText),"string"),
         started=H.Now(), tick=H.Clock(), origin=origin, castGUID=castGUID, before=H.Bags(output)}
-    H.Log("Snapshot "..origin.." recipe="..id.." output="..output.." difficulty="..str(ctx.difficulty).." skill="..str(ctx.skill).."/"..str(ctx.skillMax).." modifier="..str(ctx.skillModifier).." stackMax="..str(ctx.stackMax).." bagCount="..str(ctx.before and ctx.before.total))
+    H.Log("Snapshot "..origin.." recipe="..id.." output="..output.." difficulty="..str(ctx.difficulty).." skill="..str(ctx.skill).."/"..str(ctx.skillMax).." modifier="..str(ctx.skillModifier).." stackMax="..str(ctx.stackMax).." bagCount="..str(ctx.before and ctx.before.total).." category="..str(ctx.categoryID).."/"..str(ctx.categoryName))
     return ctx
 end
 local function commit(ctx, quantity, guid, link, source)
     if ctx.done or ctx.cancelled or not quantity or quantity < 1 then return end
     local r = {}
-    for _, k in ipairs({"recipeID","recipeName","difficulty","skill","skillMax","skillModifier","profession","professionID","itemID","makerGUID","maker","makerFullName","realm","guild"}) do r[k]=ctx[k] end
+    for _, k in ipairs({"recipeID","recipeName","categoryID","categoryName","difficulty","skill","skillMax","skillModifier","profession","professionID","itemID","makerGUID","maker","makerFullName","realm","guild"}) do r[k]=ctx[k] end
     r.zone=H.Plain(H.Call(GetRealZoneText),"string") or ctx.zone
     r.subzone=H.Plain(H.Call(GetSubZoneText),"string") or ctx.subzone
     r.created=H.Now(); r.started=ctx.started; r.quantity=quantity; r.itemGUID=guid; r.link=link

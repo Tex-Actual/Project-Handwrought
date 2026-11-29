@@ -7,7 +7,8 @@ function GetServerTime() return 1795881600+math.floor(now) end
 function GetTime() return now end
 function date(...) return os.date(...) end
 function time() return os.time() end
-function UnitGUID() return "Player-1-0001" end
+local playerGUID="Player-1-0001"
+function UnitGUID() return playerGUID end
 local surname="Wolfebane"; local locale="enUS"; local military=nil
 function UnitName() return "Tester",surname end
 function GetUnitName() return "Tester "..surname end
@@ -21,8 +22,10 @@ function GetBuildInfo() return "1.60.1","test","test",16001 end
 function hooksecurefunc(t,k,fn) local old=t[k]; t[k]=function(...) old(...); fn(...) end end
 C_Timer={After=function(delay,fn) timers[#timers+1]={at=now+delay,fn=fn} end}
 local function advance(t) now=now+t; local old=timers; timers={}; for _,v in ipairs(old) do if v.at<=now then v.fn() else timers[#timers+1]=v end end end
-C_TradeSkillUI={GetRecipeInfo=function(id) if id==100 then return {learned=true,name="Test recipe",relativeDifficulty=difficulty} end end,
-GetProfessionInfoByRecipeID=function() return {skillLevel=skill,maxSkillLevel=150,skillModifier=0,professionName="Blacksmithing",professionID=164} end,
+local categoryID=42; local professionID=164; local categoryName="Mail Bracers"
+C_TradeSkillUI={GetRecipeInfo=function(id) if id==100 or id==101 then return {learned=true,name="Test recipe "..id,relativeDifficulty=difficulty,categoryID=categoryID} end end,
+GetCategoryInfo=function(id) if id==categoryID then return {name=categoryName} end end,
+GetProfessionInfoByRecipeID=function() return {skillLevel=skill,maxSkillLevel=150,skillModifier=0,professionName="Blacksmithing",professionID=professionID} end,
 GetRecipeSchematic=function() return {outputItemID=output,recipeType=1,quantityMin=quantity,quantityMax=quantity} end,CraftRecipe=function() end}
 C_Container={GetContainerNumSlots=function(b) return b==0 and 10 or 0 end,GetContainerItemInfo=function(b,s) return b==0 and bag[s] or nil end}
 ItemLocation={CreateFromBagAndSlot=function(_,b,s) return {b=b,s=s} end}
@@ -101,9 +104,9 @@ assert(H.MakerText(legacy)=="Tester Newname")
 local helper=GetUnitName; GetUnitName=nil; assert(H.PlayerName()=="Tester Newname"); GetUnitName=helper
 -- Check minimal tooltip text and canonical rare color on an unambiguous item.
 GameTooltip.lines={}; GameTooltip.colors={}; tooltipCallback(GameTooltip,{guid="Item-G",id=output})
-assert(#GameTooltip.lines==7 and GameTooltip.lines[2]=="Artisan Craftsmanship")
+assert(#GameTooltip.lines==6 and GameTooltip.lines[2]=="Artisan Craftsmanship")
 assert(GameTooltip.lines[3]=="Crafted by Tester Wolfebane")
-assert(GameTooltip.lines[7]=="Recorded work No. "..second.recipeNumber)
+assert(GameTooltip.lines[6]=="Mail Bracers No. "..second.categoryNumber)
 local color=GameTooltip.colors[2]; assert(color[1]==0 and color[2]==112/255 and color[3]==221/255)
 -- Simulate Forever's line-by-line rendering; native price is added after maker.
 local function render(guid,makerLine)
@@ -122,13 +125,13 @@ local function render(guid,makerLine)
     return GameTooltip.lines
 end
 local l=render("Item-G","<Made by Tester Wolfebane>")
-assert(#l==8 and l[2]=="<Made by Tester Wolfebane>" and l[3]=="Artisan Craftsmanship" and l[7]=="Recorded work No. "..second.recipeNumber and l[8]=="Sell Price")
-assert(#render("Item-G","<Made by Tester Wolfebane>")==8)
-l=render("Item-G",nil); assert(#l==9 and l[2]=="Sell Price" and l[5]=="Crafted by Tester Wolfebane")
-l=render("Item-G","<Made by Someone Else>"); assert(#l==10 and l[3]=="Sell Price" and l[6]=="Crafted by Tester Wolfebane")
+assert(#l==7 and l[2]=="<Made by Tester Wolfebane>" and l[3]=="Artisan Craftsmanship" and l[6]=="Mail Bracers No. "..second.categoryNumber and l[7]=="Sell Price")
+assert(#render("Item-G","<Made by Tester Wolfebane>")==7)
+l=render("Item-G",nil); assert(#l==8 and l[2]=="Sell Price" and l[5]=="Crafted by Tester Wolfebane")
+l=render("Item-G","<Made by Someone Else>"); assert(#l==9 and l[3]=="Sell Price" and l[6]=="Crafted by Tester Wolfebane")
 l=render("Unknown","<Made by Tester Wolfebane>"); assert(#l==3)
 ITEM_CREATED_BY="|cff00ff00<Hergestellt von %s>|r"
-l=render("Item-G","|cff00ff00<Hergestellt von Tester Wolfebane>|r"); assert(#l==8 and l[3]=="Artisan Craftsmanship")
+l=render("Item-G","|cff00ff00<Hergestellt von Tester Wolfebane>|r"); assert(#l==7 and l[3]=="Artisan Craftsmanship")
 ITEM_CREATED_BY="|cff00ff00<Made by %s>|r"
 assert(H.qualityColors.Apprentice[1]==1 and H.qualityColors.Journeyman[1]==30/255 and H.qualityColors.Masterwork[1]==163/255 and H.qualityColors.Legendary[2]==128/255)
 -- Known UTC instant, run in America/Chicago and UTC separately to verify actual local conversion.
@@ -148,5 +151,41 @@ for _,hour in ipairs({0,12}) do
     local t=os.time({year=2026,month=11,day=28,hour=hour,min=1,sec=59})
     assert(H.LocalDateText({created=t}):match(hour==0 and "12:01 AM$" or "12:01 PM$"))
 end
+-- Category counting across different recipes, profession scopes, characters and reloads.
+local function craftRecipe(id,n,guid)
+    C_TradeSkillUI.CraftRecipe(id,1); fire("TRADE_SKILL_CRAFT_BEGIN",id)
+    fire("UNIT_SPELLCAST_SENT","player","","Cast-"..n,id)
+    fire("UNIT_SPELLCAST_START","player","Cast-"..n,id)
+    fire("UNIT_SPELLCAST_SUCCEEDED","player","Cast-"..n,id)
+    result(guid,n); advance(1)
+    return assert(H.Lookup(guid,output))
+end
+local baselineGroup=a.categoryCounts["164:42"]
+local oldRecipe=a.counts["100"]
+local cross=craftRecipe(101,20,"Item-Cross")
+assert(cross.recipeNumber==1 and cross.categoryNumber==baselineGroup+1 and a.counts["100"]==oldRecipe)
+assert(cross.categoryID==42 and cross.categoryName=="Mail Bracers")
+categoryID=43; categoryName="Mail Helmets"
+local helm=craftRecipe(101,21,"Item-Helm"); assert(helm.categoryNumber==1 and helm.recipeNumber==2)
+categoryID=42; categoryName="Mail Bracers"; professionID=165
+assert(craftRecipe(101,22,"Item-OtherProfession").categoryNumber==1)
+professionID=164; playerGUID="Player-1-0002"
+assert(craftRecipe(101,23,"Item-OtherPlayer").categoryNumber==1)
+playerGUID="Player-1-0001"; H.Init()
+assert(craftRecipe(101,24,"Item-AfterReload").categoryNumber==baselineGroup+2)
+-- Missing name/API should not break crafting or invent a tooltip label.
+local categoryAPI=C_TradeSkillUI.GetCategoryInfo; C_TradeSkillUI.GetCategoryInfo=nil
+local missing=craftRecipe(101,25,"Item-NoName"); assert(missing.categoryNumber==baselineGroup+3 and not missing.categoryName)
+C_TradeSkillUI.GetCategoryInfo=categoryAPI; categoryID=nil
+local noID=craftRecipe(101,26,"Item-NoID"); assert(not noID.categoryNumber)
+-- Legacy records remain usable and omit the category and skill lines.
+second.categoryID=nil; second.categoryName=nil; second.categoryNumber=nil
+l=render("Item-G","<Made by Tester Wolfebane>"); assert(#l==6 and l[6]=="Sell Price")
+for _,line in ipairs(l) do assert(not line:find("Blacksmithing") and not line:find("Recorded work") and not line:find("Mail Bracers")) end
+assert(second.skill==102 and second.recipeNumber~=nil)
+-- Cancellation does not advance category counts, and stackable/multi-output counts once.
+categoryID=42; local prev=a.categoryCounts["164:42"]
+start(27); fire("UNIT_SPELLCAST_INTERRUPTED","player","Cast-27",100); advance(1); assert(a.categoryCounts["164:42"]==prev)
+maxstack=20; quantity=3; output=3576; start(28); succeeded(28); result("Item-Batch",28); advance(1); assert(a.categoryCounts["164:42"]==prev+1 and not H.Lookup("Item-Batch",output))
 for _,line in ipairs(H.db.log) do assert(not line:find("ERROR"),line) end
-realprint("PASS: quality boundaries, pre-craft skill, repeated crafts, result deduplication, cancellation, fallback, no-output rejection, stackable safety, exact lookup, GUID collision, tooltip smoke tests, live-order bulk regression, skill-up boundary and delayed START, full names, legacy name fallback, compact tooltip, rarity colors, local/UTC and clock formats")
+realprint("PASS: quality boundaries, pre-craft skill, repeated crafts, result deduplication, cancellation, fallback, no-output rejection, stackable safety, exact lookup, GUID collision, tooltip smoke tests, live-order bulk regression, skill-up boundary and delayed START, full names, legacy name fallback, compact tooltip, rarity colors, local/UTC and clock formats, category counters, legacy records, missing category data, cross-recipe/profession/character scope, persistence, cancellation and multi-output counts")

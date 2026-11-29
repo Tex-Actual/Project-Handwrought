@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.0.5 — Category provenance
+
+- Hide profession skill and individual recipe number from item tooltips; retain both in records and ledger.
+- Capture native recipe category ID/name; assign immutable category production numbers per character and profession.
+- Add profession/category totals to the text ledger and category fields to diagnostics.
+- Preserve exact-recipe mastery calculations and all legacy data. Older records omit category numbering rather than guessing.
+- Regression tests cover cross-recipe, category, profession and character separation, missing API data, reload persistence, interrupted casts, multi-output operations, legacy tooltips and inline placement. Live validation pending.
+
 ## 0.0.4 — Inline craftsmanship tooltip
 
 - Insert details immediately after the matching native maker attribution using tooltip line callbacks.
