@@ -32,7 +32,7 @@ ItemLocation={CreateFromBagAndSlot=function(_,b,s) return {b=b,s=s} end}
 C_Item={GetItemGUID=function(loc) return bag[loc.s] and bag[loc.s].guid end,GetItemMaxStackSizeByID=function() return maxstack end}
 Enum={TooltipDataType={Item=0}}; local tooltipCallback,preCallback,lineCallback; ITEM_CREATED_BY="|cff00ff00<Made by %s>|r"; TooltipDataProcessor={AllTypes="ALL",AddTooltipPostCall=function(_,f) tooltipCallback=f end,AddTooltipPreCall=function(_,f) preCallback=f end,AddLinePostCall=function(_,f) lineCallback=f end}
 GameTooltip={lines={},colors={},AddLine=function(self,s,r,g,b) self.lines[#self.lines+1]=s; self.colors[#self.lines]={r,g,b} end}; SlashCmdList={}
-for _,f in ipairs({"Core","Craftsmanship","Identity","Crafting","Tooltip","UI"}) do assert(loadfile(dir.."/"..f..".lua"))("Handwrought",H) end
+for _,f in ipairs({"Core","Craftsmanship","Materials","Identity","Crafting","Tooltip","UI"}) do assert(loadfile(dir.."/"..f..".lua"))("Handwrought",H) end
 local function fire(e,...) H.events.OnEvent(H.events,e,...) end
 fire("ADDON_LOADED","Handwrought"); fire("PLAYER_LOGIN"); fire("TRADE_SKILL_SHOW")
 assert(H.db.schema==1 and tooltipCallback)
@@ -189,3 +189,76 @@ start(27); fire("UNIT_SPELLCAST_INTERRUPTED","player","Cast-27",100); advance(1)
 maxstack=20; quantity=3; output=3576; start(28); succeeded(28); result("Item-Batch",28); advance(1); assert(a.categoryCounts["164:42"]==prev+1 and not H.Lookup("Item-Batch",output))
 for _,line in ipairs(H.db.log) do assert(not line:find("ERROR"),line) end
 realprint("PASS: quality boundaries, pre-craft skill, repeated crafts, result deduplication, cancellation, fallback, no-output rejection, stackable safety, exact lookup, GUID collision, tooltip smoke tests, live-order bulk regression, skill-up boundary and delayed START, full names, legacy name fallback, compact tooltip, rarity colors, local/UTC and clock formats, category counters, legacy records, missing category data, cross-recipe/profession/character scope, persistence, cancellation and multi-output counts")
+
+-- v0.0.6 schema + material integration with actual documented schematic shape.
+local function slot(id,q,required)
+    return {quantityRequired=q,required=required~=false,reagents={{itemID=id}},variableQuantities={},reagentType=0,slotIndex=1,dataSlotIndex=1}
+end
+local function schematic(slots) return {reagentSlotSchematics=slots} end
+local function classify(pid,slots,recipeID,itemID)
+    local req,status=H.ReagentSnapshot(schematic(slots))
+    local r={professionID=pid,reagents=req,reagentStatus=status,recipeID=recipeID,itemID=itemID}
+    return H.Classify(r)
+end
+assert(classify(164,{slot(2840,4),slot(2318,2)})=="copper")
+assert(classify(164,{slot(2841,4),slot(2840,1)})=="bronze")
+assert(classify(164,{slot(2840,2),slot(2842,5)})=="copper")
+assert(classify(164,{slot(2842,5)})=="silver")
+assert(classify(164,{slot(251291,16),slot(251290,6),slot(249726,3)})=="heavy_thorium")
+assert(classify(164,{slot(3575,4),slot(3577,8,false)})=="iron")
+assert(classify(164,{slot(2840,4),slot(2841,4)})==nil)
+assert(classify(164,{slot(999999,4)})==nil)
+assert(classify(164,{slot(12359,50)},21161,17193)=="arcanite")
+assert(classify(197,{slot(2996,4),slot(2320,1)})=="linen")
+assert(classify(197,{slot(14048,3)})=="runecloth")
+assert(classify(165,{slot(2318,4)})=="light_leather")
+assert(classify(202,{slot(3860,4)})=="mithril")
+assert(classify(186,{slot(2770,1)},2657,2840)=="copper")
+assert(classify(171,{slot(2840,4)})==nil)
+local alt=slot(2840,4); alt.reagents[2]={itemID=2841}
+assert(classify(164,{alt})==nil)
+local altSame=slot(2589,4); altSame.reagents[2]={itemID=2996}
+assert(classify(197,{altSame})=="linen")
+local partial=slot(2840,4); partial.required=nil; assert(classify(164,{partial})==nil)
+local variable=slot(2840,4); variable.variableQuantities={{reagent={itemID=2840},quantity=3}}
+assert(classify(164,{variable})==nil)
+local req,state=H.ReagentSnapshot(schematic({alt,variable,{required=true,quantityRequired=2,reagents={{currencyID=42}}}}))
+assert(state=="schematic" and #req==3 and #req[1].options==2 and req[2].variableQuantities[1].quantity==3 and req[3].options[1].currencyID==42)
+assert(H.Quality(0,300,2,1000)=="Journeyman")
+assert(H.Quality(0,300,3,24)=="Journeyman")
+assert(H.Quality(0,300,3,25)=="Artisan")
+assert(H.Quality(1,300,9,100)=="Artisan")
+assert(H.Quality(0,300,10,99)=="Artisan")
+assert(H.Quality(0,300,10,100)=="Masterwork")
+assert(H.Quality(1,299,50,200)=="Journeyman")
+assert(H.Quality(0,300,50,200,nil,nil,225)=="Apprentice")
+assert(H.Quality(0,300,10000,10000)=="Masterwork")
+assert(H.Quality(0,300,0,0,21161,17193)=="Legendary")
+assert(H.Quality(0,300,0,0,21161,17182)=="Journeyman")
+assert(H.Quality(0,300,0,0,999,17193)=="Journeyman")
+-- Live-path snapshots and distinct recipe/material/category counters.
+local slots={slot(2840,4),slot(2318,2)}
+C_TradeSkillUI.GetRecipeSchematic=function() return {outputItemID=output,recipeType=1,quantityMin=quantity,quantityMax=quantity,reagentSlotSchematics=slots} end
+professionID=164; categoryID=42; categoryName="Mail Bracers"; maxstack=1; quantity=1; output=2853; skill=102; difficulty=3
+local legacyNumber=r.categoryNumber; local legacyQuality=r.quality; local beforeGroup=a.categoryCounts["164:42"]
+local cu=craftRecipe(100,29,"Item-Copper1")
+assert(cu.materialID=="copper" and cu.materialNumber==1 and cu.categoryNumber==beforeGroup+1 and cu.certificateSchema==2 and cu.certificateID==cu.serial and cu.qualityRule==2 and cu.classificationRule==1)
+assert(cu.reagents[1].quantity==4 and cu.materialLineage.status=="not tracked")
+slots[1].quantityRequired=99; assert(cu.reagents[1].quantity==4)
+output=2854; slots={slot(2840,6)}; local cu2=craftRecipe(101,30,"Item-Copper2"); assert(cu2.materialNumber==2 and cu.materialNumber==1)
+slots={slot(2841,4)}; local br=craftRecipe(101,31,"Item-Bronze1"); assert(br.materialNumber==1 and br.categoryNumber==beforeGroup+3)
+assert(H.GroupText(cu)=="Copper Mail Bracers · No. 1")
+assert(H.GroupText(br)=="Bronze Mail Bracers · No. 1")
+assert(r.categoryNumber==legacyNumber and r.quality==legacyQuality and not r.materialID)
+H.Init(); slots={slot(2840,5)}; assert(craftRecipe(101,32,"Item-Copper3").materialNumber==3)
+playerGUID="Player-1-0003"; assert(craftRecipe(101,33,"Item-CopperOther").materialNumber==1); playerGUID="Player-1-0001"
+categoryID=43; categoryName="Mail Helmets"; assert(craftRecipe(101,34,"Item-CopperHelm").materialNumber==1)
+categoryID=42; categoryName="Mail Bracers"; slots={slot(999999,4)}; local unknown=craftRecipe(101,35,"Item-UnknownMaterial"); assert(not unknown.materialNumber and H.GroupText(unknown):match("^Mail Bracers No%."))
+local before=a.materialCounts["164:42:copper"]; slots={slot(2840,4)}; start(36); fire("UNIT_SPELLCAST_INTERRUPTED","player","Cast-36",100); advance(1); assert(a.materialCounts["164:42:copper"]==before)
+-- Full legendary commit and no historical mutation.
+local old=H.db.records[cu.serial]
+local legend=H.Commit({recipeID=21161,itemID=17193,professionID=164,categoryID=44,categoryName="Two-Handed Maces",difficulty=0,skill=300,skillMax=300,makerGUID=playerGUID,source="craft result",quantity=1,stackMax=1,itemGUID="Item-Legendary",created=H.Now(),reagents={},reagentStatus="schematic"})
+assert(legend.quality=="Legendary" and legend.materialID=="arcanite" and H.Lookup("Item-Legendary",17193)==legend and old.quality=="Masterwork")
+output=17193; local ll=render("Item-Legendary",nil); assert(ll[4]=="Legendary Craftsmanship")
+for _,line in ipairs(H.db.log) do assert(not line:find("ERROR"),line) end
+realprint("PASS v0.0.6: reagent snapshot, mixed/unknown/optional/variable inputs, material categories and isolation, mastery boundaries, curated legendary recipe/output, certificate version, immutable historical records, interruption, reload, tooltip")

@@ -37,13 +37,16 @@ local function snapshot(id, origin, castGUID)
         guild=H.Plain(H.Call(GetGuildInfo,"player"),"string"),
         zone=H.Plain(H.Call(GetRealZoneText),"string"), subzone=H.Plain(H.Call(GetSubZoneText),"string"),
         started=H.Now(), tick=H.Clock(), origin=origin, castGUID=castGUID, before=H.Bags(output)}
+    ctx.parentProfessionID=field(p,"parentProfessionID","number")
+    ctx.professionEnum=field(p,"profession","number")
+    ctx.reagents,ctx.reagentStatus=H.ReagentSnapshot(s)
     H.Log("Snapshot "..origin.." recipe="..id.." output="..output.." difficulty="..str(ctx.difficulty).." skill="..str(ctx.skill).."/"..str(ctx.skillMax).." modifier="..str(ctx.skillModifier).." stackMax="..str(ctx.stackMax).." bagCount="..str(ctx.before and ctx.before.total).." category="..str(ctx.categoryID).."/"..str(ctx.categoryName))
     return ctx
 end
 local function commit(ctx, quantity, guid, link, source)
     if ctx.done or ctx.cancelled or not quantity or quantity < 1 then return end
     local r = {}
-    for _, k in ipairs({"recipeID","recipeName","categoryID","categoryName","difficulty","skill","skillMax","skillModifier","profession","professionID","itemID","makerGUID","maker","makerFullName","realm","guild"}) do r[k]=ctx[k] end
+    for _, k in ipairs({"recipeID","recipeName","categoryID","categoryName","difficulty","skill","skillMax","skillModifier","profession","professionID","parentProfessionID","professionEnum","reagents","reagentStatus","itemID","makerGUID","maker","makerFullName","realm","guild"}) do r[k]=ctx[k] end
     r.zone=H.Plain(H.Call(GetRealZoneText),"string") or ctx.zone
     r.subzone=H.Plain(H.Call(GetSubZoneText),"string") or ctx.subzone
     r.created=H.Now(); r.started=ctx.started; r.quantity=quantity; r.itemGUID=guid; r.link=link

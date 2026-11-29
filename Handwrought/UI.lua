@@ -25,7 +25,7 @@ local function showText(title, text)
     panel.title:SetText(title); edit:SetText(text); edit:SetCursorPosition(0); edit:ClearFocus(); scroll:SetVerticalScroll(0); panel:Show()
 end
 local function row(r)
-    local group=r.categoryNumber and ((r.categoryName or ("Category "..tostring(r.categoryID))).." No. "..r.categoryNumber) or "Category not recorded"
+    local group=H.GroupText(r) or (r.categoryNumber and ("Category "..tostring(r.categoryID).." No. "..r.categoryNumber)) or "Category not recorded"
     return string.format("#%d | %s x%d | %s | %s %s/%s | %s | %s | %s | GUID %s | %s",
         r.recipeNumber,r.recipeName or tostring(r.recipeID),r.quantity,r.quality,r.profession or "?",tostring(r.skill or "?"),tostring(r.skillMax or "?"),H.LocationText(r),H.LocalDateText(r),r.source,r.itemGUID or "none",group)
 end
@@ -34,7 +34,7 @@ local function ledger()
     local list={}; for _,r in pairs(H.db.records) do if r.makerGUID==H.Character() then list[#list+1]=r end end
     table.sort(list,function(a,b) return a.workNumber>b.workNumber end)
     local lines={"Recorded crafting operations: "..tostring(a and a.total or 0),"Counts begin at installation; no historical reconstruction.",""}
-    local groups, professions = {}, {}
+    local groups, professions, materials = {}, {}, {}
     for _,r in ipairs(list) do
         local pk=r.professionID or r.profession or "unknown"
         local p=professions[pk] or {name=r.profession or "Unknown profession",count=0}
@@ -43,14 +43,27 @@ local function ledger()
             local key=tostring(pk)..":"..tostring(r.categoryID)
             local g=groups[key] or {name=(r.profession or "?").." / "..(r.categoryName or ("Category "..tostring(r.categoryID))),count=0}
             groups[key]=g; g.count=g.count+1
+            if r.materialNumber and r.materialID then
+                local mk=key..":"..r.materialID
+                local m=materials[mk] or {name=(r.profession or "?").." / "..(r.materialName or r.materialID).." "..(r.categoryName or ("Category "..tostring(r.categoryID))),count=0}
+                materials[mk]=m; m.count=m.count+1
+            end
         end
     end
     local summary={}; for _,p in pairs(professions) do summary[#summary+1]=p.name..": "..p.count end
     table.sort(summary); lines[#lines+1]="Profession totals (all recorded versions):"; for _,line in ipairs(summary) do lines[#lines+1]=line end
     summary={}; for _,g in pairs(groups) do summary[#summary+1]=g.name..": "..g.count end
     table.sort(summary); lines[#lines+1]="\nCategory totals (since v0.0.5; older crafts excluded):"; for _,line in ipairs(summary) do lines[#lines+1]=line end
+    summary={}; for _,m in pairs(materials) do summary[#summary+1]=m.name..": "..m.count end
+    table.sort(summary); lines[#lines+1]="\nMaterial-category totals (since v0.0.6):"; for _,line in ipairs(summary) do lines[#lines+1]=line end
     lines[#lines+1]="\nRecent operations:"
-    for i=1,math.min(#list,200) do lines[#lines+1]=row(list[i]) end
+    for i=1,math.min(#list,200) do
+        local r=list[i]; lines[#lines+1]=row(r)
+        if r.certificateSchema then
+            lines[#lines+1]="  Requirements per operation ("..tostring(r.reagentStatus or "unavailable").."): "..H.ReagentText(r)
+            lines[#lines+1]="  Material lineage: not tracked | classification: "..tostring(r.classificationSource or "unknown")
+        end
+    end
     if #list>200 then lines[#lines+1]="Showing latest 200 records; all are retained in SavedVariables." end
     showText("Handwrought • Artisan's Ledger",table.concat(lines,"\n"))
 end
@@ -62,7 +75,7 @@ local function status()
         "Character: "..(H.PlayerName() or "?").." / "..realm,"Records (account): "..count,"Debug: "..tostring(H.db.debug),
         "Locale: "..tostring(H.Call(GetLocale) or "unknown"),"Time style: "..tostring(H.db.timeStyle or "auto"),
         "Clock sample: "..H.LocalDateText({created=H.Now()}).." / "..H.DateText({created=H.Now()}),
-        "C_TradeSkillUI: "..type(C_TradeSkillUI),"C_Item.GetItemGUID: "..type(C_Item and C_Item.GetItemGUID),"TooltipDataProcessor: "..type(TooltipDataProcessor),"C_TradeSkillUI.GetCategoryInfo: "..type(C_TradeSkillUI and C_TradeSkillUI.GetCategoryInfo)}
+        "Certificate schema: 2; quality rules: "..H.qualityRule.."; material rules: "..H.classificationRule,"C_TradeSkillUI: "..type(C_TradeSkillUI),"C_Item.GetItemGUID: "..type(C_Item and C_Item.GetItemGUID),"TooltipDataProcessor: "..type(TooltipDataProcessor),"C_TradeSkillUI.GetCategoryInfo: "..type(C_TradeSkillUI and C_TradeSkillUI.GetCategoryInfo)}
 end
 local function report()
     local lines=status(); lines[#lines+1]="\nRecent events (UTC):"
@@ -81,7 +94,10 @@ local function inspect(arg)
     elseif H.lastHovered then guid=H.lastHovered.guid; id=H.lastHovered.id end
     local r=H.Lookup(guid,id)
     local text="Item ID="..tostring(id or "unavailable").." GUID="..tostring(guid or "unavailable").." record="..(r and r.serial or "none")
-    H.Print(text); H.Log("INSPECT "..text..(r and (" created="..H.DateText(r).." maker="..H.MakerText(r).." category="..tostring(r.categoryID or "-").."/"..tostring(r.categoryName or "-").." groupNo="..tostring(r.categoryNumber or "-").." recipeNo="..tostring(r.recipeNumber).." nameSource="..(r.makerFullName and "creation snapshot" or "legacy lookup")) or ""),true)
+    H.Print(text); H.Log("INSPECT "..text..(r and (" created="..H.DateText(r).." maker="..H.MakerText(r).." category="..tostring(r.categoryID or "-").."/"..tostring(r.categoryName or "-").." groupNo="..tostring(r.categoryNumber or "-").." material="..tostring(r.materialID or "-").." materialNo="..tostring(r.materialNumber or "-").." classification="..tostring(r.classificationSource or "legacy").." recipeNo="..tostring(r.recipeNumber).." nameSource="..(r.makerFullName and "creation snapshot" or "legacy lookup")) or ""),true)
+    if r and r.certificateSchema then
+        H.Log("REQUIREMENTS "..tostring(r.reagentStatus).." "..H.ReagentText(r),true)
+    end
 end
 SLASH_HANDWROUGHT1="/hw"; SLASH_HANDWROUGHT2="/handwrought"
 SlashCmdList.HANDWROUGHT=function(msg)

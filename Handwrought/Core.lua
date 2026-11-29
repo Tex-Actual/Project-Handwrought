@@ -1,5 +1,5 @@
 local _, H = ...
-H.version = "0.0.5"
+H.version = "0.0.6"
 H.handlers = {}
 H.events = CreateFrame("Frame")
 H.events:SetScript("OnEvent", function(_, event, ...)
@@ -81,6 +81,7 @@ function H.Artisan(guid)
     local a = H.db.artisans[guid]
     if not a then a = {counts = {}, total = 0}; H.db.artisans[guid] = a end
     a.categoryCounts = a.categoryCounts or {}
+    a.materialCounts = a.materialCounts or {}
     return a
 end
 -- Keep current identity separate from immutable creation-time name snapshots.
@@ -109,19 +110,32 @@ function H.Commit(r)
     local previous = a.counts[key] or 0
     r.previous = previous
     r.recipeNumber = previous + 1
-    r.quality = H.Quality(r.difficulty, r.skill, previous)
-    r.qualityRule = 1
+    r.certificateSchema=2 -- per-record version, DB envelope stays schema 1
+    r.classificationRule=H.classificationRule
+    r.qualityRule=H.qualityRule
+    r.materialLineage={schema=1,status="not tracked"} -- future immutable ancestry references
+    r.materialID,r.materialName,r.classificationSource=H.Classify(r)
+    local materialPrevious=0
     -- Category counters start with v0.0.5; never infer a historical category.
     if type(r.professionID)=="number" and r.professionID>0 and type(r.categoryID)=="number" and r.categoryID>0 then
         local categoryKey=tostring(r.professionID)..":"..tostring(r.categoryID)
         r.categoryNumber=(a.categoryCounts[categoryKey] or 0)+1
         a.categoryCounts[categoryKey]=r.categoryNumber
+        if r.materialID then
+            local key=categoryKey..":"..r.materialID
+            materialPrevious=a.materialCounts[key] or 0
+            r.materialPrevious=materialPrevious
+            r.materialNumber=materialPrevious+1
+            a.materialCounts[key]=r.materialNumber
+        end
     end
+    r.quality = H.Quality(r.difficulty,r.skill,previous,materialPrevious,r.recipeID,r.itemID,r.skillMax)
     a.counts[key] = r.recipeNumber
     a.total = a.total + 1
     H.db.serial = H.db.serial + 1
     r.serial = r.makerGUID..":"..H.db.serial
     r.workNumber = a.total
+    r.certificateID = r.serial
     H.db.records[r.serial] = r
     if r.itemGUID and r.itemGUID:match("^Item%-") and r.stackMax == 1 and r.quantity == 1 then
         local existing = H.db.byGUID[r.itemGUID]
@@ -133,7 +147,7 @@ function H.Commit(r)
             H.Log("GUID collision; identity suppressed: "..r.itemGUID, true)
         end
     end
-    H.Log("Recorded "..r.serial.." recipe="..r.recipeID.." quality="..r.quality.." via "..r.source.." category="..tostring(r.categoryID or "-").."/"..tostring(r.categoryName or "-").." groupNo="..tostring(r.categoryNumber or "-"), true)
+    H.Log("Recorded "..r.serial.." recipe="..r.recipeID.." quality="..r.quality.." via "..r.source.." category="..tostring(r.categoryID or "-").."/"..tostring(r.categoryName or "-").." groupNo="..tostring(r.categoryNumber or "-").." material="..tostring(r.materialID or "-").." materialNo="..tostring(r.materialNumber or "-").." classification="..r.classificationSource.." reagents="..tostring(r.reagentStatus or "unavailable"), true)
     return r
 end
 function H.LocationText(r)

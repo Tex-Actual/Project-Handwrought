@@ -1,3 +1,12 @@
+## 0.0.6 — Foundations of Mastery
+
+- Add material-specific native category counters, material registry, and conservative schematic-based classification.
+- Capture versioned recipe reagent requirements and explicit untracked lineage state.
+- Add transferable material-category mastery at 300 and curated Legendary Sulfuron Hammer recipe override.
+- Show material category in minimal tooltip; retain full skill and requirements in ledger and diagnostics.
+- Keep database schema and legacy records intact. No retroactive material counts or quality changes.
+- Extend mock regression coverage. Live validation pending.
+
 # Changelog
 
 ## 0.0.5 — Category provenance
