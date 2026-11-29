@@ -1,0 +1,61 @@
+# Handwrought v0.0.1 — Foundations
+
+Every craft has a story.
+
+An experimental, local-only World of Warcraft: Forever addon for artisan craftsmanship and item provenance. Interface 16001. No dependencies, no network traffic, no stat changes.
+
+## Install (Windows)
+
+1. Exit WoW completely. In Battle.net, select the Forever client and use the gear menu > Show in Explorer (or locate the game installation manually).
+2. Find the active Forever product directory containing `Interface` and `WTF`. The product directory may differ between beta and live installations.
+3. Extract the ZIP into `Interface\AddOns`. Check that `Interface\AddOns\Handwrought\Handwrought.toc` exists (not a double nested folder).
+4. Launch the client, enable Handwrought in AddOns, and log in. If the interface version differs, use Load out of date AddOns for this test only and report the actual client build.
+5. Run `/hw status` and `/hw report` to confirm startup. Enable Lua errors with `/console scriptErrors 1` during testing.
+
+## Commands
+
+- `/hw` or `/hw ledger`: current character's latest 200 recorded operations (all are stored).
+- `/hw status`: version, client build, record count and relevant API availability.
+- `/hw report`: copyable diagnostic report (last 300 log entries). Click the text, Ctrl+A, Ctrl+C.
+- `/hw inspect`: last item hovered in the main GameTooltip. Prints item ID, GUID and matching serial; also logs them.
+- `/hw inspect 0 1`: inspect first slot of backpack (bag 0, slots 1-based).
+- `/hw inspect equip 16`: inspect equipped main-hand item.
+- `/hw debug`: toggle detailed diagnostic logging (on by default for this alpha).
+- `/hw clearlog`: clear diagnostics only, not crafting records.
+
+## Craftsmanship v1
+
+Recipe relative difficulty uses the documented enum: orange 0 = Apprentice; yellow 1 = Journeyman; green 2 = Artisan; grey 3 = Masterwork. Unknown difficulty remains Unknown. At base skill 300 or above, the higher of the natural rating and recipe mastery applies: 0–4 previous recorded operations = at least Journeyman; 5–19 = at least Artisan; 20+ = Masterwork. Training caps at 75/150/225 do not trigger the mastery floor. Recipe counts are per character and recipe ID, not quantities produced. The captured skill and quality do not change later.
+
+The thresholds are provisional design defaults. All experience begins at installation, not character creation. The game-reported skill and skill modifier are recorded separately; live testing must confirm their semantics. Nothing alters actual game item quality or stats.
+
+## First test session
+
+Keep debug enabled and start with inexpensive materials. Do not buy costly test items.
+
+1. Run `/hw status`. Open Blacksmithing (101) and craft one grey non-stackable item if available, then one green/yellow/orange non-stackable item. Compare profession skill, recipe color, location and the native tooltip with Handwrought's record. Note if a skill-up occurred. Hover each newly made item, then run `/hw inspect`.
+2. Craft two identical non-stackable items using Create All / a quantity of two, if available. Verify two records and separate GUIDs. Move one between bag slots, then inspect it again. Cancel another cast partway through and verify there is no new record.
+3. Smelt a bar using Mining (151). Craft two or three bars with Create All; check quantity vs number of operations. Mine an ore node as a negative control: no crafting record is expected.
+4. Open Tailoring (65). Make a piece of equipment and a bolt of cloth, where materials and recipes permit. Stackable products should only appear in the ledger.
+5. `/reload`, check ledger, hover retained gear, and inspect again. Optional: trade or mail one cheap unbound item to another of your characters on the same account, then inspect the received item. The database is shared across characters on this account but there is no peer sharing; compare GUIDs before and after.
+6. Run `/hw report`, copy the text, and send it back together with observations, any screenshots of native recipe colors/tooltips, and any Lua errors. If report UI fails, `/reload` then attach `WTF\Account\<account>\SavedVariables\Handwrought.lua` (redact anything you don't want to share; it contains character names, realm, guild and item/player GUIDs). Do not send the entire WTF folder.
+
+## Known limitations
+
+- This build is not live-client tested. The modern documented API may differ in practice, especially event order and bulk crafts.
+- Only recipes with learned recipe data and an identifiable tangible output can be recorded. Mining smelting, tailoring, blacksmithing and other item-producing professions use the same generic pathway. Gathering, direct enchants, salvage and special non-item recipes are not supported in this version.
+- Preferred source: `TRADE_SKILL_ITEM_CRAFTED_RESULT` matched to a pre-craft recipe snapshot. If no result is seen, a successful matching cast plus a compatible bag quantity increase may yield a clearly labeled inferred ledger entry, never an item certificate. Bulk fallback can miss casts if events overlap; incoming items during a cast can also confuse bag-based inference.
+- Exact item tooltips require a non-stackable, single-unit result and an item GUID exposed both by the crafting event and the tooltip. No item-ID-only matching. Missing/ambiguous identity is ledger-only. Stackable provenance is batch/operation history, not individual stack identity.
+- Cross-account sharing, mail/AH/trade continuity, ownership chains, maker profiles, commissions, and manual dedications are not implemented. Same-account continuity depends on GUID persistence and tooltip access.
+- Ledger is a basic text panel, not the final visual interface. UTC is used for dates. Debug logs are bounded; records themselves are not pruned in this alpha.
+- The addon uses local SavedVariables. Deleting `Handwrought.lua` in SavedVariables erases history. Back up after exiting WoW before updates. No telemetry is sent anywhere.
+
+## Development references
+
+Public client UI API documentation (Forever branch):
+- https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUIDocumentation.lua
+- https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUITypesDocumentation.lua
+- https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua
+- https://github.com/Thunderz96/forever-addon-kit
+
+All Lua files were syntax checked and the core flow was exercised with mock API data; these checks do not establish real client compatibility.

@@ -1,0 +1,64 @@
+-- Offline deterministic smoke tests; no real client API execution.
+local dir=arg[1] or "Handwrought"
+local H={}; local now=0; local timers={}; local bag={}; local skill=101; local difficulty=2; local output=2847; local maxstack=1; local quantity=1
+local printed={}; local realprint=print; print=function(s) printed[#printed+1]=s end
+function CreateFrame() return {RegisterEvent=function() end,SetScript=function(self,k,v) self[k]=v end} end
+function GetServerTime() return 1795881600+math.floor(now) end
+function GetTime() return now end
+function date(...) return os.date(...) end
+function time() return os.time() end
+function UnitGUID() return "Player-1-0001" end
+function UnitName() return "Tester" end
+function GetRealmName() return "Test Realm" end
+function GetGuildInfo() return "Guild" end
+function GetRealZoneText() return "Ironforge" end
+function GetSubZoneText() return "The Great Forge" end
+function GetBuildInfo() return "1.60.1","test","test",16001 end
+function hooksecurefunc(t,k,fn) local old=t[k]; t[k]=function(...) old(...); fn(...) end end
+C_Timer={After=function(delay,fn) timers[#timers+1]={at=now+delay,fn=fn} end}
+local function advance(t) now=now+t; local old=timers; timers={}; for _,v in ipairs(old) do if v.at<=now then v.fn() else timers[#timers+1]=v end end end
+C_TradeSkillUI={GetRecipeInfo=function(id) if id==100 then return {learned=true,name="Test recipe",relativeDifficulty=difficulty} end end,
+GetProfessionInfoByRecipeID=function() return {skillLevel=skill,maxSkillLevel=150,skillModifier=0,professionName="Blacksmithing",professionID=164} end,
+GetRecipeSchematic=function() return {outputItemID=output,recipeType=1,quantityMin=quantity,quantityMax=quantity} end,CraftRecipe=function() end}
+C_Container={GetContainerNumSlots=function(b) return b==0 and 10 or 0 end,GetContainerItemInfo=function(b,s) return b==0 and bag[s] or nil end}
+ItemLocation={CreateFromBagAndSlot=function(_,b,s) return {b=b,s=s} end}
+C_Item={GetItemGUID=function(loc) return bag[loc.s] and bag[loc.s].guid end,GetItemMaxStackSizeByID=function() return maxstack end}
+Enum={TooltipDataType={Item=0}}; local tooltipCallback; TooltipDataProcessor={AddTooltipPostCall=function(_,f) tooltipCallback=f end}
+GameTooltip={lines={},AddLine=function(self,s) self.lines[#self.lines+1]=s end}; SlashCmdList={}
+for _,f in ipairs({"Core","Craftsmanship","Identity","Crafting","Tooltip","UI"}) do assert(loadfile(dir.."/"..f..".lua"))("Handwrought",H) end
+local function fire(e,...) H.events.OnEvent(H.events,e,...) end
+fire("ADDON_LOADED","Handwrought"); fire("TRADE_SKILL_SHOW")
+assert(H.db.schema==1 and tooltipCallback)
+assert(H.Quality(0,101,50)=="Apprentice")
+assert(H.Quality(1,225,50)=="Journeyman")
+assert(H.Quality(3,50,0)=="Masterwork")
+assert(H.Quality(0,300,0)=="Journeyman")
+assert(H.Quality(0,300,4)=="Journeyman")
+assert(H.Quality(0,300,5)=="Artisan")
+assert(H.Quality(1,300,20)=="Masterwork")
+assert(H.Quality(2,300,0)=="Artisan")
+assert(H.Quality(nil,300,50)=="Unknown")
+local function start(n) C_TradeSkillUI.CraftRecipe(100,1); fire("TRADE_SKILL_CRAFT_BEGIN",100); fire("UNIT_SPELLCAST_SENT","player","","Cast-"..n,100); fire("UNIT_SPELLCAST_START","player","Cast-"..n,100) end
+local function result(guid,op) fire("TRADE_SKILL_ITEM_CRAFTED_RESULT",{itemID=output,quantity=quantity,itemGUID=guid,operationID=op}) end
+local function succeeded(n) fire("UNIT_SPELLCAST_SUCCEEDED","player","Cast-"..n,100) end
+start(1); skill=102; difficulty=3; result("Item-A",1); succeeded(1); result("Item-A",1); advance(1)
+local a=H.db.artisans["Player-1-0001"]; assert(a.total==1)
+local r=H.Lookup("Item-A",output); assert(r and r.skill==101 and r.quality=="Artisan" and r.recipeNumber==1)
+assert(not H.Lookup("Item-A",999)); tooltipCallback(GameTooltip,{guid="Item-A",id=output}); assert(#GameTooltip.lines>0)
+local count=#GameTooltip.lines; tooltipCallback(GameTooltip,{id=output}); assert(#GameTooltip.lines==count)
+start(2); result("Item-B",2); succeeded(2); advance(1); assert(a.total==2 and H.Lookup("Item-B",output).quality=="Masterwork")
+start(3); fire("UNIT_SPELLCAST_INTERRUPTED","player","Cast-3",100); advance(1); assert(a.total==2)
+-- Success and matching bag evidence, no result: ledger only.
+start(4); succeeded(4); bag[1]={itemID=output,stackCount=1,guid="Item-C"}; advance(1); assert(a.total==3 and not H.Lookup("Item-C",output))
+-- No output, no record.
+start(5); succeeded(5); advance(1); assert(a.total==3)
+-- Stackables have ledger entries but never item certificates.
+output=2840; maxstack=20; quantity=2; start(6); result("Item-Stack",6); succeeded(6); advance(1); assert(a.total==4 and not H.Lookup("Item-Stack",output))
+-- Unmatched result is ignored.
+fire("TRADE_SKILL_ITEM_CRAFTED_RESULT",{itemID=999,quantity=1,itemGUID="Item-Z",operationID=7}); assert(a.total==4)
+-- Consecutive casts in a single bulk request.
+output=2847; maxstack=1; quantity=1; start(7); result("Item-D",7); succeeded(7); advance(.1); fire("UNIT_SPELLCAST_START","player","Cast-8",100); result("Item-E",8); succeeded(8); advance(1); assert(a.total==6 and H.Lookup("Item-E",output))
+-- Reused item GUID must not silently overwrite history.
+start(9); result("Item-A",9); succeeded(9); advance(1); assert(a.total==7 and not H.Lookup("Item-A",output))
+for _,line in ipairs(H.db.log) do assert(not line:find("ERROR"),line) end
+realprint("PASS: quality boundaries, pre-craft skill, repeated crafts, result deduplication, cancellation, fallback, no-output rejection, stackable safety, exact lookup, GUID collision and tooltip smoke tests")
