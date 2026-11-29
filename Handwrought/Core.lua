@@ -1,5 +1,5 @@
 local _, H = ...
-H.version = "0.0.2"
+H.version = "0.0.3"
 H.handlers = {}
 H.events = CreateFrame("Frame")
 H.events:SetScript("OnEvent", function(_, event, ...)
@@ -44,6 +44,22 @@ end
 function H.Character()
     return H.Plain(UnitGUID("player"), "string")
 end
+-- Forever uses first name + surname, not first name + realm.
+local function nonempty(v)
+    v=H.Plain(v,"string")
+    if v and v:match("%S") then return v end
+end
+function H.PlayerName()
+    local first, surname=H.Call(UnitName,"player")
+    first=nonempty(first); surname=nonempty(surname)
+    local full=nonempty(H.Call(GetUnitName,"player",true))
+    if first and surname and not first:find(" ",1,true) then
+        local expected=first.." "..surname
+        -- Prefer the two native components if the helper returns an incomplete name.
+        if not full or full~=expected then full=expected end
+    end
+    return full or first, first
+end
 function H.Init()
     if type(HandwroughtDB) ~= "table" then HandwroughtDB = {} end
     local db = HandwroughtDB
@@ -65,6 +81,25 @@ function H.Artisan(guid)
     local a = H.db.artisans[guid]
     if not a then a = {counts = {}, total = 0}; H.db.artisans[guid] = a end
     return a
+end
+-- Keep current identity separate from immutable creation-time name snapshots.
+function H.RememberPlayerName()
+    if not H.db then return end
+    local guid=H.Character()
+    local full,first=H.PlayerName()
+    if guid and full and first and full~=first then
+        local a=H.Artisan(guid)
+        a.observedName=full; a.observedFirstName=first; a.nameObserved=H.Now()
+    end
+    return full,first
+end
+function H.MakerText(r)
+    if nonempty(r.makerFullName) then return r.makerFullName end
+    local a=H.db and H.db.artisans[r.makerGUID]
+    if a and a.observedFirstName==r.maker and nonempty(a.observedName) then
+        return a.observedName -- legacy display fallback, not creation-time evidence
+    end
+    return nonempty(r.maker) or "Unknown"
 end
 function H.Commit(r)
     if not H.db or not r.makerGUID or not r.recipeID then return nil end
@@ -100,7 +135,30 @@ function H.LocationText(r)
     end
     return (r.zone and r.zone ~= "" and r.zone) or "Location unknown"
 end
-function H.DateText(r) return date("!%Y-%m-%d %H:%M UTC", r.created) end
+function H.DateText(r) return date("!%Y-%m-%d %H:%M:%S UTC", r.created) end
+-- UTC epoch is retained; local wall time is derived at render time, not from locale.
+-- Use the viewer's clock preference if available, otherwise the game locale.
+local months={"Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"}
+function H.LocalDateText(r)
+    local t=H.Plain(H.Call(date,"*t",r.created),"table")
+    if not t then return date("!%Y-%m-%d %H:%M UTC",r.created) end
+    local locale=H.Plain(H.Call(GetLocale),"string") or "enUS"
+    local style=H.db and H.db.timeStyle or "auto"
+    local military=H.Plain(H.Call(C_CVar and C_CVar.GetCVarBool or GetCVarBool,"timeMgrUseMilitaryTime"),"boolean")
+    if military==nil then military=(locale~="enUS") end
+    if style=="12" then military=false elseif style=="24" then military=true end
+    if style=="utc" then return date("!%Y-%m-%d %H:%M UTC",r.created) end
+    local day
+    if locale=="enUS" then day=string.format("%s %d, %d",months[t.month],t.day,t.year)
+    elseif locale=="enGB" then day=string.format("%d %s %d",t.day,months[t.month],t.year)
+    elseif locale=="koKR" or locale=="zhCN" or locale=="zhTW" or locale=="jaJP" then day=string.format("%04d-%02d-%02d",t.year,t.month,t.day)
+    else day=string.format("%02d/%02d/%04d",t.day,t.month,t.year) end
+    local clock
+    if military then clock=string.format("%02d:%02d",t.hour,t.min)
+    else clock=string.format("%d:%02d %s",(t.hour+11)%12+1,t.min,t.hour<12 and "AM" or "PM") end
+    return day.." · "..clock
+end
+H.On("PLAYER_LOGIN",function() H.RememberPlayerName() end)
 H.On("ADDON_LOADED", function(name)
     if name ~= "Handwrought" or not H.Init() then return end
     if H.SetupCrafting then H.SetupCrafting() end

@@ -1,4 +1,4 @@
-# Handwrought v0.0.2 — Live-event ordering hotfix
+# Handwrought v0.0.3 — Tooltip refinement
 
 Every craft has a story.
 
@@ -25,7 +25,7 @@ An experimental, local-only World of Warcraft: Forever addon for artisan craftsm
 
 ## Craftsmanship v1
 
-Recipe relative difficulty uses the documented enum: orange 0 = Apprentice; yellow 1 = Journeyman; green 2 = Artisan; grey 3 = Masterwork. Unknown difficulty remains Unknown. At base skill 300 or above, the higher of the natural rating and recipe mastery applies: 0–4 previous recorded operations = at least Journeyman; 5–19 = at least Artisan; 20+ = Masterwork. Training caps at 75/150/225 do not trigger the mastery floor. Recipe counts are per character and recipe ID, not quantities produced. The captured skill and quality do not change later.
+Recipe relative difficulty uses the documented enum: orange 0 = Apprentice; yellow 1 = Journeyman; green 2 = Artisan; grey 3 = Masterwork. Unknown difficulty remains Unknown. At base skill 300 or above, the higher of the natural rating and recipe mastery applies: 0–4 previous recorded operations = at least Journeyman; 5–19 = at least Artisan; 20+ = Masterwork. Training caps at 75/150/225 do not trigger the mastery floor. Recipe counts are per character and recipe ID, not quantities produced. The captured skill and quality do not change later. Display colors follow WoW rarity: common white, uncommon green, rare blue, epic purple. Legendary orange is reserved for a future rank.
 
 The thresholds are provisional design defaults. All experience begins at installation, not character creation. The game-reported skill and skill modifier are recorded separately; live testing must confirm their semantics. Nothing alters actual game item quality or stats.
 
@@ -42,14 +42,14 @@ Keep debug enabled and start with inexpensive materials. Do not buy costly test 
 
 ## Known limitations
 
-- Version 0.0.1 was exercised on live build 71139 for blacksmithing, smelting, cancellation and reload persistence. Version 0.0.2 has offline regression tests but still requires live validation. Tooltip display, other professions and transfer continuity remain unverified.
+- Version 0.0.1 was exercised on live build 71139 for blacksmithing, smelting, cancellation and reload persistence. Version 0.0.1 tooltip display was also confirmed on a Copper Bracers screenshot. Versions 0.0.2 and 0.0.3 have offline regression tests but still require live validation. Other professions and transfer continuity remain unverified.
 - Update by exiting WoW, backing up Handwrought SavedVariables, and replacing only the AddOns/Handwrought folder. The database schema is unchanged; previous records are retained without recalculating quality.
 - A next craft announcement between success and result is deferred until the next distinct cast GUID. Overlap where the next SENT arrives before the previous result is still not proven safe.
 - Only recipes with learned recipe data and an identifiable tangible output can be recorded. Mining smelting, tailoring, blacksmithing and other item-producing professions use the same generic pathway. Gathering, direct enchants, salvage and special non-item recipes are not supported in this version.
 - Preferred source: `TRADE_SKILL_ITEM_CRAFTED_RESULT` matched to a pre-craft recipe snapshot. If no result is seen, a successful matching cast plus a compatible bag quantity increase may yield a clearly labeled inferred ledger entry, never an item certificate. Bulk fallback can miss casts if events overlap; incoming items during a cast can also confuse bag-based inference.
 - Exact item tooltips require a non-stackable, single-unit result and an item GUID exposed both by the crafting event and the tooltip. No item-ID-only matching. Missing/ambiguous identity is ledger-only. Stackable provenance is batch/operation history, not individual stack identity.
 - Cross-account sharing, mail/AH/trade continuity, ownership chains, maker profiles, commissions, and manual dedications are not implemented. Same-account continuity depends on GUID persistence and tooltip access.
-- Ledger is a basic text panel, not the final visual interface. UTC is used for dates. Debug logs are bounded; records themselves are not pruned in this alpha.
+- Ledger is a basic text panel, not the final visual interface. Dates display in the viewer’s local time by default. Exact UTC timestamps remain in records and debug logs. `/hw time auto` follows the WoW 12/24-hour clock preference where available, with game locale fallback; `/hw time 12`, `/hw time 24`, and `/hw time utc` override it. Dates use locale-dependent layout (English month abbreviations for enUS/enGB, numeric elsewhere); this is not complete localization. Debug logs are bounded; records themselves are not pruned in this alpha.
 - The addon uses local SavedVariables. Deleting `Handwrought.lua` in SavedVariables erases history. Back up after exiting WoW before updates. No telemetry is sent anywhere.
 
 ## Development references
@@ -61,3 +61,6 @@ Public client UI API documentation (Forever branch):
 - https://github.com/Thunderz96/forever-addon-kit
 
 All Lua files were syntax checked and the core flow was exercised with mock API data; these checks do not establish real client compatibility.
+
+### Names and legacy records
+New crafts preserve the complete native Forever character name at creation. Old records lack a surname snapshot: when the original character logs in, a separate current name observation is cached by player GUID and matching first name for display. Historical records are not rewritten. An older record may show a later surname if the character has changed it. Unobserved characters retain their stored first name.

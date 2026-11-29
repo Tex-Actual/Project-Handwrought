@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.0.3 — Tooltip refinement
+
+- Remove tooltip branding, tagline and local-provenance footer; shorten production number label.
+- Use standard WoW rarity colors for craftsmanship; reserve legendary orange.
+- Capture full Forever character names; display GUID-bound current name for matching legacy records without rewriting them.
+- Display viewer-local dates and minute-level time; preserve exact UTC timestamps and diagnostic seconds. Add `/hw time auto|12|24|utc`.
+- Extend mock tests for name capture, legacy fallback, tooltip contents, palette and local time. SavedVariables schema remains 1.
+
 ## 0.0.2 — Live-event ordering hotfix
 
 - Preserve the successful cast snapshot when Forever announces the next craft before delivering the previous result.

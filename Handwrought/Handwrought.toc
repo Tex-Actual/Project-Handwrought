@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Handwrought
 ## Notes: Every craft has a story. Experimental crafting provenance for WoW Forever.
-## Version: 0.0.2
+## Version: 0.0.3
 ## SavedVariables: HandwroughtDB
 Core.lua
 Craftsmanship.lua

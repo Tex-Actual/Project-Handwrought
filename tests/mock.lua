@@ -8,7 +8,11 @@ function GetTime() return now end
 function date(...) return os.date(...) end
 function time() return os.time() end
 function UnitGUID() return "Player-1-0001" end
-function UnitName() return "Tester" end
+local surname="Wolfebane"; local locale="enUS"; local military=nil
+function UnitName() return "Tester",surname end
+function GetUnitName() return "Tester "..surname end
+function GetLocale() return locale end
+function GetCVarBool() return military end
 function GetRealmName() return "Test Realm" end
 function GetGuildInfo() return "Guild" end
 function GetRealZoneText() return "Ironforge" end
@@ -24,10 +28,10 @@ C_Container={GetContainerNumSlots=function(b) return b==0 and 10 or 0 end,GetCon
 ItemLocation={CreateFromBagAndSlot=function(_,b,s) return {b=b,s=s} end}
 C_Item={GetItemGUID=function(loc) return bag[loc.s] and bag[loc.s].guid end,GetItemMaxStackSizeByID=function() return maxstack end}
 Enum={TooltipDataType={Item=0}}; local tooltipCallback; TooltipDataProcessor={AddTooltipPostCall=function(_,f) tooltipCallback=f end}
-GameTooltip={lines={},AddLine=function(self,s) self.lines[#self.lines+1]=s end}; SlashCmdList={}
+GameTooltip={lines={},colors={},AddLine=function(self,s,r,g,b) self.lines[#self.lines+1]=s; self.colors[#self.lines]={r,g,b} end}; SlashCmdList={}
 for _,f in ipairs({"Core","Craftsmanship","Identity","Crafting","Tooltip","UI"}) do assert(loadfile(dir.."/"..f..".lua"))("Handwrought",H) end
 local function fire(e,...) H.events.OnEvent(H.events,e,...) end
-fire("ADDON_LOADED","Handwrought"); fire("TRADE_SKILL_SHOW")
+fire("ADDON_LOADED","Handwrought"); fire("PLAYER_LOGIN"); fire("TRADE_SKILL_SHOW")
 assert(H.db.schema==1 and tooltipCallback)
 assert(H.Quality(0,101,50)=="Apprentice")
 assert(H.Quality(1,225,50)=="Journeyman")
@@ -85,5 +89,39 @@ advance(2); skill=103; difficulty=3; fire("UNIT_SPELLCAST_START","player","Cast-
 advance(3); succeeded(19); result("Item-G",0)
 local second=assert(H.Lookup("Item-G",output)); assert(second.skill==102 and second.quality=="Artisan")
 advance(1); assert(a.total==baseline+10)
+-- New records retain the creation-time full name, including after name changes.
+assert(r.maker=="Tester" and r.makerFullName=="Tester Wolfebane")
+assert(H.MakerText(r)=="Tester Wolfebane")
+local legacy={makerGUID=r.makerGUID,maker="Tester"}
+assert(H.MakerText(legacy)=="Tester Wolfebane" and legacy.makerFullName==nil)
+assert(H.MakerText({makerGUID="Other-GUID",maker="Tester"})=="Tester")
+assert(H.MakerText({makerGUID=r.makerGUID,maker="Different"})=="Different")
+surname="Newname"; H.RememberPlayerName(); assert(H.MakerText(r)=="Tester Wolfebane")
+assert(H.MakerText(legacy)=="Tester Newname")
+local helper=GetUnitName; GetUnitName=nil; assert(H.PlayerName()=="Tester Newname"); GetUnitName=helper
+-- Check minimal tooltip text and canonical rare color on an unambiguous item.
+GameTooltip.lines={}; GameTooltip.colors={}; tooltipCallback(GameTooltip,{guid="Item-G",id=output})
+assert(#GameTooltip.lines==7 and GameTooltip.lines[2]=="Artisan Craftsmanship")
+assert(GameTooltip.lines[3]=="Crafted by Tester Wolfebane")
+assert(GameTooltip.lines[7]=="Recorded work No. "..second.recipeNumber)
+local color=GameTooltip.colors[2]; assert(color[1]==0 and color[2]==112/255 and color[3]==221/255)
+assert(H.qualityColors.Apprentice[1]==1 and H.qualityColors.Journeyman[1]==30/255 and H.qualityColors.Masterwork[1]==163/255 and H.qualityColors.Legendary[2]==128/255)
+-- Known UTC instant, run in America/Chicago and UTC separately to verify actual local conversion.
+local stamp={created=1795904079} -- 2026-11-28 22:14:39 UTC
+local localClock=os.date("*t",stamp.created)
+local expectedHour=(localClock.hour+11)%12+1
+assert(H.LocalDateText(stamp):match(string.format("%d:%02d %s$",expectedHour,localClock.min,localClock.hour<12 and "AM" or "PM")))
+assert(H.DateText(stamp)==os.date("!%Y-%m-%d %H:%M:%S UTC",stamp.created))
+military=true; assert(H.LocalDateText(stamp):match(string.format("%02d:%02d$",localClock.hour,localClock.min)))
+H.db.timeStyle="12"; assert(H.LocalDateText(stamp):match("[AP]M$"))
+H.db.timeStyle="24"; assert(not H.LocalDateText(stamp):match("[AP]M$"))
+H.db.timeStyle="utc"; assert(H.LocalDateText(stamp)==os.date("!%Y-%m-%d %H:%M UTC",stamp.created))
+H.db.timeStyle="auto"; military=nil; locale="enGB"; assert(H.LocalDateText(stamp):match("^%d+ %a+ %d%d%d%d"))
+-- Midnight and noon, local date rollover and DST are delegated to the host date function.
+locale="enUS"; H.db.timeStyle="12"
+for _,hour in ipairs({0,12}) do
+    local t=os.time({year=2026,month=11,day=28,hour=hour,min=1,sec=59})
+    assert(H.LocalDateText({created=t}):match(hour==0 and "12:01 AM$" or "12:01 PM$"))
+end
 for _,line in ipairs(H.db.log) do assert(not line:find("ERROR"),line) end
-realprint("PASS: quality boundaries, pre-craft skill, repeated crafts, result deduplication, cancellation, fallback, no-output rejection, stackable safety, exact lookup, GUID collision, tooltip smoke tests, live-order bulk regression, skill-up boundary and delayed START")
+realprint("PASS: quality boundaries, pre-craft skill, repeated crafts, result deduplication, cancellation, fallback, no-output rejection, stackable safety, exact lookup, GUID collision, tooltip smoke tests, live-order bulk regression, skill-up boundary and delayed START, full names, legacy name fallback, compact tooltip, rarity colors, local/UTC and clock formats")

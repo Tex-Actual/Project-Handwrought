@@ -1,7 +1,8 @@
 local _, H = ...
 H.difficultyNames = {[0]="Orange", [1]="Yellow", [2]="Green", [3]="Grey"}
 H.qualityNames = {[0]="Apprentice", [1]="Journeyman", [2]="Artisan", [3]="Masterwork"}
-H.qualityColors = {Apprentice={1,.55,.25}, Journeyman={1,.82,.25}, Artisan={.35,.85,.35}, Masterwork={1,.82,.50}, Unknown={.65,.65,.65}}
+-- Canonical WoW rarity colors; Legendary is reserved, not awarded by rule 1.
+H.qualityColors = {Apprentice={1,1,1}, Journeyman={30/255,1,0}, Artisan={0,112/255,221/255}, Masterwork={163/255,53/255,238/255}, Legendary={1,128/255,0}, Unknown={.62,.62,.62}}
 function H.Quality(difficulty, skill, previous)
     if H.qualityNames[difficulty] == nil then return "Unknown" end
     local rank = difficulty
