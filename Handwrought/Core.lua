@@ -1,5 +1,5 @@
 local _, H = ...
-H.version = "0.0.3"
+H.version = "0.0.4"
 H.handlers = {}
 H.events = CreateFrame("Frame")
 H.events:SetScript("OnEvent", function(_, event, ...)

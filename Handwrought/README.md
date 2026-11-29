@@ -1,4 +1,4 @@
-# Handwrought v0.0.3 — Tooltip refinement
+# Handwrought v0.0.4 — Inline craftsmanship tooltip
 
 Every craft has a story.
 
@@ -42,7 +42,7 @@ Keep debug enabled and start with inexpensive materials. Do not buy costly test 
 
 ## Known limitations
 
-- Version 0.0.1 was exercised on live build 71139 for blacksmithing, smelting, cancellation and reload persistence. Version 0.0.1 tooltip display was also confirmed on a Copper Bracers screenshot. Versions 0.0.2 and 0.0.3 have offline regression tests but still require live validation. Other professions and transfer continuity remain unverified.
+- Version 0.0.1 was exercised on live build 71139 for blacksmithing, smelting, cancellation and reload persistence. Version 0.0.1 tooltip display was also confirmed on a Copper Bracers screenshot. Version 0.0.3 has user-reported live validation of critical tooltip and persistence tests, including same-account mail transfer. Version 0.0.4 changes tooltip placement only and requires live validation. Cross-account mail, trade and auction transfers remain unverified.
 - Update by exiting WoW, backing up Handwrought SavedVariables, and replacing only the AddOns/Handwrought folder. The database schema is unchanged; previous records are retained without recalculating quality.
 - A next craft announcement between success and result is deferred until the next distinct cast GUID. Overlap where the next SENT arrives before the previous result is still not proven safe.
 - Only recipes with learned recipe data and an identifiable tangible output can be recorded. Mining smelting, tailoring, blacksmithing and other item-producing professions use the same generic pathway. Gathering, direct enchants, salvage and special non-item recipes are not supported in this version.
@@ -64,3 +64,7 @@ All Lua files were syntax checked and the core flow was exercised with mock API 
 
 ### Names and legacy records
 New crafts preserve the complete native Forever character name at creation. Old records lack a surname snapshot: when the original character logs in, a separate current name observation is cached by player GUID and matching first name for display. Historical records are not rewritten. An older record may show a later surname if the character has changed it. Unobserved characters retain their stored first name.
+
+### v0.0.4 tooltip placement
+
+The addon inserts craftsmanship details immediately below a matching native maker line using the localized ITEM_CREATED_BY string. If the line is missing or differs from the recorded maker, the original appended layout preserves explicit maker attribution. No native or other addon lines are rewritten.

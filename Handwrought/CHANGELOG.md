@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.0.4 — Inline craftsmanship tooltip
+
+- Insert details immediately after the matching native maker attribution using tooltip line callbacks.
+- Omit duplicate maker text in inline mode. If no matching maker line is available, append details with the recorded maker as a fallback.
+- No changes to crafting, timestamp handling, or SavedVariables schema.
+- Mock tests cover line placement, localization, missing and mismatched attribution, unknown items, and repeated rendering. Live validation pending.
+
 ## 0.0.3 — Tooltip refinement
 
 - Remove tooltip branding, tagline and local-provenance footer; shorten production number label.

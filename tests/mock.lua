@@ -27,7 +27,7 @@ GetRecipeSchematic=function() return {outputItemID=output,recipeType=1,quantityM
 C_Container={GetContainerNumSlots=function(b) return b==0 and 10 or 0 end,GetContainerItemInfo=function(b,s) return b==0 and bag[s] or nil end}
 ItemLocation={CreateFromBagAndSlot=function(_,b,s) return {b=b,s=s} end}
 C_Item={GetItemGUID=function(loc) return bag[loc.s] and bag[loc.s].guid end,GetItemMaxStackSizeByID=function() return maxstack end}
-Enum={TooltipDataType={Item=0}}; local tooltipCallback; TooltipDataProcessor={AddTooltipPostCall=function(_,f) tooltipCallback=f end}
+Enum={TooltipDataType={Item=0}}; local tooltipCallback,preCallback,lineCallback; ITEM_CREATED_BY="|cff00ff00<Made by %s>|r"; TooltipDataProcessor={AllTypes="ALL",AddTooltipPostCall=function(_,f) tooltipCallback=f end,AddTooltipPreCall=function(_,f) preCallback=f end,AddLinePostCall=function(_,f) lineCallback=f end}
 GameTooltip={lines={},colors={},AddLine=function(self,s,r,g,b) self.lines[#self.lines+1]=s; self.colors[#self.lines]={r,g,b} end}; SlashCmdList={}
 for _,f in ipairs({"Core","Craftsmanship","Identity","Crafting","Tooltip","UI"}) do assert(loadfile(dir.."/"..f..".lua"))("Handwrought",H) end
 local function fire(e,...) H.events.OnEvent(H.events,e,...) end
@@ -105,6 +105,31 @@ assert(#GameTooltip.lines==7 and GameTooltip.lines[2]=="Artisan Craftsmanship")
 assert(GameTooltip.lines[3]=="Crafted by Tester Wolfebane")
 assert(GameTooltip.lines[7]=="Recorded work No. "..second.recipeNumber)
 local color=GameTooltip.colors[2]; assert(color[1]==0 and color[2]==112/255 and color[3]==221/255)
+-- Simulate Forever's line-by-line rendering; native price is added after maker.
+local function render(guid,makerLine)
+    GameTooltip.lines={}; GameTooltip.colors={}
+    local data={guid=guid,id=output}
+    GameTooltip.GetProcessingTooltipInfo=function() return {tooltipData=data} end
+    preCallback(GameTooltip,data)
+    GameTooltip:AddLine("Item name")
+    if makerLine then
+        GameTooltip:AddLine(makerLine)
+        lineCallback(GameTooltip,{leftText=makerLine})
+    end
+    GameTooltip:AddLine("Sell Price")
+    lineCallback(GameTooltip,{leftText="Sell Price"})
+    tooltipCallback(GameTooltip,data)
+    return GameTooltip.lines
+end
+local l=render("Item-G","<Made by Tester Wolfebane>")
+assert(#l==8 and l[2]=="<Made by Tester Wolfebane>" and l[3]=="Artisan Craftsmanship" and l[7]=="Recorded work No. "..second.recipeNumber and l[8]=="Sell Price")
+assert(#render("Item-G","<Made by Tester Wolfebane>")==8)
+l=render("Item-G",nil); assert(#l==9 and l[2]=="Sell Price" and l[5]=="Crafted by Tester Wolfebane")
+l=render("Item-G","<Made by Someone Else>"); assert(#l==10 and l[3]=="Sell Price" and l[6]=="Crafted by Tester Wolfebane")
+l=render("Unknown","<Made by Tester Wolfebane>"); assert(#l==3)
+ITEM_CREATED_BY="|cff00ff00<Hergestellt von %s>|r"
+l=render("Item-G","|cff00ff00<Hergestellt von Tester Wolfebane>|r"); assert(#l==8 and l[3]=="Artisan Craftsmanship")
+ITEM_CREATED_BY="|cff00ff00<Made by %s>|r"
 assert(H.qualityColors.Apprentice[1]==1 and H.qualityColors.Journeyman[1]==30/255 and H.qualityColors.Masterwork[1]==163/255 and H.qualityColors.Legendary[2]==128/255)
 -- Known UTC instant, run in America/Chicago and UTC separately to verify actual local conversion.
 local stamp={created=1795904079} -- 2026-11-28 22:14:39 UTC
