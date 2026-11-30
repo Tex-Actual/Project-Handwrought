@@ -9,7 +9,7 @@ Status as of 2026-11-29. The roadmap is a plan, not a release promise. Keep smal
 | 0.0.3 | Full names, local time, minimal rarity-colored tooltip | Critical QA user-reported pass; same-account mail pass |
 | 0.0.4 | Inline maker-line details | Implemented, live confirmation pending |
 | 0.0.5 | Native category counters, hide skill on hover | Implemented, live confirmation pending |
-| 0.0.6 | Material categories, mastery v2, reagent requirements, versioned certificates, Legendary registry | Implemented; live QA in progress |
+| 0.0.6 | Material categories, mastery v2, reagent requirements, versioned certificates, Legendary registry | Implemented; six critical live QA gates passed (owner-reported) |
 | 0.0.7 | Inventory and stack lineage | Next planned |
 | 0.0.8 | Cross-account certificates and lineage sharing | Planned |
 | 0.1.0 | Artisan's Ledger | Planned |
@@ -19,7 +19,7 @@ Status as of 2026-11-29. The roadmap is a plan, not a release promise. Keep smal
 
 ## Gates
 
-**0.0.6:** confirm actual craft results, material grouping, isolation by character/profession/category/material, inline tooltip placement, date and attribution, interruption and persistence, legacy history. Inspect diagnostic evidence. Fix blockers before building lineage.
+**0.0.6:** six critical live QA gates passed, owner-reported on 2026-11-29; no defects reported. See [QA](QA.md). Detailed edge-case evidence remains open; no new blocker reported for v0.0.7 diagnostic work.
 
 **0.0.7:** start with a diagnostic-only inventory experiment; map merge/split/move/consume behavior in live Forever. Establish which evidence can tie consumed inputs to stock. Then implement local immutable lineage and unknown/mixed ancestry semantics with regression coverage. Validate same-account inventory operations without networking. Gathering/loot recognition can be staged if APIs require separate investigation. Do not promise exact contributors for mixed subsets. Keep suppliers off hover UI. No need to build the full Supplier's Ledger now.
 
