@@ -105,6 +105,7 @@ SlashCmdList.HANDWROUGHT=function(msg)
     local cmd,arg=msg:match("^%s*(%S*)%s*(.-)%s*$"); cmd=cmd:lower()
     if cmd=="" or cmd=="ledger" then ledger()
     elseif cmd=="report" then report()
+    elseif cmd=="inventory" or cmd=="lineage" then H.InventoryCommand(cmd,arg,showText)
     elseif cmd=="inspect" then inspect(arg)
     elseif cmd=="status" then for _,s in ipairs(status()) do H.Print(s) end
     elseif cmd=="time" then
@@ -113,5 +114,5 @@ SlashCmdList.HANDWROUGHT=function(msg)
         else H.Print("/hw time auto | 12 | 24 | utc (current: "..(H.db.timeStyle or "auto")..")") end
     elseif cmd=="debug" then H.db.debug=not H.db.debug; H.Print("Debug "..(H.db.debug and "on" or "off"))
     elseif cmd=="clearlog" then H.db.log={}; H.Print("Diagnostic log cleared; crafting history unchanged.")
-    else H.Print("/hw ledger | report | status | inspect [bag slot / equip slot] | time [auto/12/24/utc] | debug | clearlog") end
+    else H.Print("/hw ledger | report | status | inspect [bag slot / equip slot] | time [auto/12/24/utc] | debug | clearlog | inventory | lineage") end
 end

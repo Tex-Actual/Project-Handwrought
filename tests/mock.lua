@@ -32,7 +32,7 @@ ItemLocation={CreateFromBagAndSlot=function(_,b,s) return {b=b,s=s} end}
 C_Item={GetItemGUID=function(loc) return bag[loc.s] and bag[loc.s].guid end,GetItemMaxStackSizeByID=function() return maxstack end}
 Enum={TooltipDataType={Item=0}}; local tooltipCallback,preCallback,lineCallback; ITEM_CREATED_BY="|cff00ff00<Made by %s>|r"; TooltipDataProcessor={AllTypes="ALL",AddTooltipPostCall=function(_,f) tooltipCallback=f end,AddTooltipPreCall=function(_,f) preCallback=f end,AddLinePostCall=function(_,f) lineCallback=f end}
 GameTooltip={lines={},colors={},AddLine=function(self,s,r,g,b) self.lines[#self.lines+1]=s; self.colors[#self.lines]={r,g,b} end}; SlashCmdList={}
-for _,f in ipairs({"Core","Craftsmanship","Materials","Identity","Crafting","Tooltip","UI"}) do assert(loadfile(dir.."/"..f..".lua"))("Handwrought",H) end
+for _,f in ipairs({"Core","Craftsmanship","Materials","Identity","Inventory","Crafting","Tooltip","UI"}) do assert(loadfile(dir.."/"..f..".lua"))("Handwrought",H) end
 local function fire(e,...) H.events.OnEvent(H.events,e,...) end
 fire("ADDON_LOADED","Handwrought"); fire("PLAYER_LOGIN"); fire("TRADE_SKILL_SHOW")
 assert(H.db.schema==1 and tooltipCallback)
@@ -262,3 +262,39 @@ assert(legend.quality=="Legendary" and legend.materialID=="arcanite" and H.Looku
 output=17193; local ll=render("Item-Legendary",nil); assert(ll[4]=="Legendary Craftsmanship")
 for _,line in ipairs(H.db.log) do assert(not line:find("ERROR"),line) end
 realprint("PASS v0.0.6: reagent snapshot, mixed/unknown/optional/variable inputs, material categories and isolation, mastery boundaries, curated legendary recipe/output, certificate version, immutable historical records, interruption, reload, tooltip")
+
+-- Inventory diagnostics: session-only and read-only.
+local invBags={[0]={{itemID=2840,stackCount=17,guid="Item-Jason"},{itemID=2840,stackCount=3,guid="Item-John"}},[6]={{itemID=2840,stackCount=5,guid="Item-Bank"}}}
+Enum.BagIndex={CharacterBankTab_1=6}
+C_Container.GetContainerNumSlots=function(b) return invBags[b] and 3 or 0 end
+C_Container.GetContainerItemInfo=function(b,s) return invBags[b] and invBags[b][s] end
+C_Item.GetItemGUID=function(loc) return invBags[loc.b] and invBags[loc.b][loc.s] and invBags[loc.b][loc.s].guid end
+ItemLocation.CreateFromBagAndSlot=function(_,b,s) return {b=b,s=s} end
+local beforeSerial=H.db.serial; local beforeTotal=a.total
+local beforeInv=H.InventorySnapshot()
+assert(not beforeInv.bags[6] and beforeInv.bags[0].slots[1].count==17)
+invBags[0][1].stackCount=20; invBags[0][2]=nil
+local afterInv=H.InventorySnapshot()
+local delta=H.InventoryDiff(beforeInv,afterInv)
+assert(#delta==2 and delta[1]:find("x17") and delta[1]:find("x20") and delta[2]:find("empty"))
+assert(beforeInv.bags[0].slots[1].count==17)
+invBags[0][2]={itemID=2840,stackCount=3,guid="Item-Split"}; invBags[0][1].stackCount=17
+assert(#H.InventoryDiff(afterInv,H.InventorySnapshot())==2)
+fire("BANKFRAME_OPENED")
+local bankInv=H.InventorySnapshot(); assert(bankInv.bags[6].slots[1].guid=="Item-Bank")
+fire("BANKFRAME_CLOSED"); local closed=H.InventoryDiff(bankInv,H.InventorySnapshot()); assert(#closed==1 and closed[1]:find("visibility"))
+local orig=C_Container.GetContainerItemInfo
+C_Container.GetContainerItemInfo=function(b,s) if b==0 and s==1 then error("restricted") end; return orig(b,s) end
+local unreadable=H.InventorySnapshot(); assert(unreadable.bags[0].slots[1]==nil)
+assert(H.InventoryText(unreadable):find("unreadable=1"))
+C_Container.GetContainerItemInfo=orig
+local shown; local function show(_,s) shown=s end
+H.InventoryCommand("lineage","snapshot",show); H.InventoryCommand("lineage","diff",show); assert(shown:find("No observed slot differences"))
+H.InventoryCommand("lineage","debug on",show); fire("BAG_UPDATE",0); fire("BAG_UPDATE_DELAYED"); advance(.2)
+H.InventoryCommand("lineage","debug off",show); H.InventoryCommand("lineage","report",show)
+assert(shown:find("BAG_UPDATE_DELAYED") and shown:find("coalesced sample") and shown:find("BASELINE"))
+H.InventoryCommand("lineage","clear",show); H.InventoryCommand("lineage","report",show)
+assert(not shown:find("BAG_UPDATE_DELAYED") and shown:find("BASELINE\nnone"))
+assert(H.db.serial==beforeSerial and a.total==beforeTotal and H.db.records[cu.serial]==old and old.materialLineage.status=="not tracked")
+for _,line in ipairs(H.db.log) do assert(not line:find("ERROR"),line) end
+realprint("PASS v0.0.7-alpha.1: merge/split slot observations, bank visibility, unreadable slot, session diagnostics, no certificate/counter mutation")
