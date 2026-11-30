@@ -1,3 +1,9 @@
+## 0.0.7-alpha.1 — Inventory diagnostics
+
+- Add opt-in, bounded, session-only inventory snapshots, slot diffs and event logging.
+- Observe visible character-bank tabs separately; no lineage assignment or crafting database changes.
+- Add mock inventory cases; live validation pending.
+
 ## 0.0.6 — Foundations of Mastery
 
 - Add material-specific native category counters, material registry, and conservative schematic-based classification.

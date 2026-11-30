@@ -1,5 +1,5 @@
 local _, H = ...
-H.version = "0.0.6"
+H.version = "0.0.7-alpha.1"
 H.handlers = {}
 H.events = CreateFrame("Frame")
 H.events:SetScript("OnEvent", function(_, event, ...)
@@ -184,6 +184,7 @@ H.On("ADDON_LOADED", function(name)
     if name ~= "Handwrought" or not H.Init() then return end
     if H.SetupCrafting then H.SetupCrafting() end
     if H.SetupTooltip then H.SetupTooltip() end
+    if H.SetupInventory then H.SetupInventory() end
     H.Print("v"..H.version.." loaded. /hw ledger | /hw report | /hw inspect")
     H.Log("Loaded version "..H.version, true)
 end)

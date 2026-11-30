@@ -93,3 +93,19 @@ The addon inserts craftsmanship details immediately below a matching native make
 **Live QA:** use cheap recipes and keep existing records. Craft Copper Bracers and Runed Copper Bracers (same category/material) and a third copper recipe in another category. Expect respective material-category numbers 1, 2, 1 if no earlier v0.0.6 crafts in those groups. If available, craft bronze in the same native category; its counter should start at 1. Smelt several bars of different metals; craft a linen item or bolt. Check `/hw ledger` and `/hw inspect` for requirements, original skill, material ID and category counts. Interrupt a craft and reload; numbers should persist and interrupted operations not count. Compare older tooltips to the previous release. Check maker-line placement and absence of skill/reagent/supplier data on hover. Send `/hw report` and a screenshot of a newly crafted item. No expensive max-skill or Legendary craft is needed for this round.
 
 **Reference data:** Forever-generated TradeSkillUITypesDocumentation.lua (Gethe/wow-ui-source, forever branch); Sulfuron Hammer IDs https://zephras.com/forever/enUS/spell/21161/ and https://www.60.tools/items/17193-sulfuron-hammer; Forever material IDs https://zephras.com/forever/enUS/item/251291/ (Heavy Thorium), https://zephras.com/forever/enUS/item/249726/ (Azerothium), https://zephras.com/forever/enUS/item/251290/ (Legionite). Community data may differ from live client. All tests use offline mocks, not the game client.
+
+
+### v0.0.7-alpha.1 — Inventory diagnostics
+
+Read-only experiment, not a working material lineage system. No changes to crafting certificates, counters, quality or SavedVariables schema. Diagnostic data are session-only; export before reload or logout. Debug is off by default.
+
+- /hw inventory — current backpack/equipped bags and visible character-bank tab slots (item ID, quantity and GUID where available).
+- /hw lineage debug [on/off] — toggle automatic event logging and coalesced samples (0.15 seconds, bounded 180 lines).
+- /hw lineage snapshot — set manual baseline; /hw lineage diff — compare current slots to that baseline without replacing it.
+- /hw lineage report — copyable baseline, current snapshot and recent events; /hw lineage clear — erase diagnostic state only.
+
+Test one action at a time: capture baseline; move/merge/split/consume a cheap material; wait a second; run diff and report; capture a new baseline before the next action. Include both merge directions, partial/full consumption, smelting into stock, bank open/deposit/withdraw/close, and compare exports across reload. Bank scan uses Forever's named CharacterBankTab indices only while open. Scope changes are not removals. Account bank, mail attachments, cursor and equipment aren't scanned; mail/trade/vendor events are only context. A missing GUID, unreadable slot or unsupported event is not evidence of destruction or supplier identity. Coalesced events may miss intermediate states; do not infer exact consumption from deltas. Redact raw GUIDs consistently before publishing reports.
+
+Reference: https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_APIDocumentationGenerated/BagIndexConstantsDocumentation.lua
+
+Live QA pending.
